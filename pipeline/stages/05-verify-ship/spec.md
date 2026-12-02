@@ -36,7 +36,7 @@ hard_gates:
   on_fail: "block"
   automated:
     - id: "G-05-A1"
-      description: "Полный прогон тестов (unit + integration + contract + E2E) успешен; прогнан commands.security (CVE зависимостей не блокируют, а фиксируются рекомендацией на обновление со списком библиотек и причиной)"
+      description: "Полный прогон тестов (unit + integration + contract + E2E) успешен; прогнан commands.security (новые CVE от фичи = жёсткий FAIL; предсуществующие CVE базового стека = WARN с рекомендацией обновить библиотеки, списком и причиной для Human Gate 4)"
       check: "full_test_and_security_suite"
     - id: "G-05-A2"
       description: "Traceability Matrix в verification-report.md подтверждает 100% покрытие утверждённых TC-* со статусом PASS"

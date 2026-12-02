@@ -44,7 +44,7 @@ hard_gates:
       description: "Проходят команды lint, typecheck, test и build (если заданы) для каждого затронутого workspace"
       check: "workspace_commands_pass"
     - id: "G-04-A3"
-      description: "Прогнана команда commands.security (аудит зависимостей / SAST); уязвимости зависимостей (CVE) НЕ блокируют переход, а выводятся в Gate Report как рекомендация обновить библиотеки (список пакетов + причина/CVE); утечка секретов в коде остаётся жёстким FAIL"
+      description: "Прогнана команда commands.security (аудит зависимостей / SAST): новые CVE, внесённые фичей, и утечка секретов в коде = жёсткий FAIL; предсуществующие CVE базового стека = WARN (pre-existing) с рекомендацией обновить библиотеки (список пакетов + CVE/причина)"
       check: "workspace_security_audit"
   semantic:
     - id: "G-04-S1"
@@ -131,7 +131,7 @@ transitions:
 | --- | --- | --- | --- |
 | `G-04-A1` | `automated` | Все обязательные задачи в `tasks.md` отмечены выполненными | Проверка `tasks.md` / скрипт |
 | `G-04-A2` | `automated` | `lint`, `typecheck`, `test`, `build` каждого затронутого workspace зелёные | Вывод команд из `pragmata.yaml` (exit 0) |
-| `G-04-A3` | `automated` | Прогнан `commands.security`: нет утечки секретов в коде; найденные CVE библиотек **не блокируют**, а выводятся рекомендацией (пакеты + причина) | Вывод `commands.security` + список рекомендаций |
+| `G-04-A3` | `automated` | `commands.security`: нет утечки секретов и **новых** CVE от фичи (= жёсткий `FAIL`); предсуществующие CVE базового стека → `WARN (pre-existing)` с рекомендацией (список библиотек + причина) | Вывод `commands.security` + список рекомендаций |
 | `G-04-S1` | `semantic` | `code-reviewer` (чистый контекст): `blockers == 0`, `TC-*` не ослаблены | Вердикт `code-reviewer` |
 | `G-04-S2` | `semantic` | `security-reviewer` (чистый контекст): `blockers == 0` | Вердикт `security-reviewer` |
 
