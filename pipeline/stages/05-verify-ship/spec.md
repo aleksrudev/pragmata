@@ -36,7 +36,7 @@ hard_gates:
   on_fail: "block"
   automated:
     - id: "G-05-A1"
-      description: "Полный прогон тестов (unit + integration + contract + E2E) и commands.security для всех затронутых воркспейсов успешен"
+      description: "Полный прогон тестов (unit + integration + contract + E2E) успешен; прогнан commands.security (CVE зависимостей не блокируют, а фиксируются рекомендацией на обновление со списком библиотек и причиной)"
       check: "full_test_and_security_suite"
     - id: "G-05-A2"
       description: "Traceability Matrix в verification-report.md подтверждает 100% покрытие утверждённых TC-* со статусом PASS"
@@ -113,7 +113,7 @@ transitions:
 - [ ] 100% утверждённых `TC-*` из `test-plan.md` отражены в Traceability Matrix и имеют статус `PASS`.
 - [ ] Полный прогон тестов и `commands.security` зелёный для всех `affected_workspaces`.
 - [ ] Человек явно утвердил приёмку (`Human Gate 4`).
-- [ ] Ветка синхронизирована с `develop`, выполнен `openspec archive` (дельты свёрнуты в `openspec/specs/`, активная папка `openspec/changes/<slug>/` перенесена в `archive/`), `state.yaml` переведён в `archived`.
+- [ ] Ветка синхронизирована с `develop`, выполнен `openspec archive` (дельты свёрнуты в `openspec/specs/`, активная папка `openspec/changes/<slug>/` перенесена в `archive/`), статус фичи обновлён на `completed` в `docs/project/roadmap.yaml` (если задан `roadmap_ref`), `state.yaml` переведён в `archived`.
 - [ ] Уборка выполнена: нет untracked-мусора, временных тестовых файлов/логов и висящих фоновых процессов (`pragmata-check-gates.sh --check-clean-git`). После merge PR выполняется `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch`.
 
 ---

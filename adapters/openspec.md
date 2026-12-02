@@ -60,6 +60,7 @@ role: "Тонкий слой-адаптер между Оркестраторо�
 ```
 
 > Каждый `Scenario` из дельта-спек должен быть отражён в `openspec/changes/<slug>/test-plan.md` под уникальным `TC-*` (Spec-First TDD).
+> В `openspec/changes/<slug>/tasks.md` каждая задача обязана оформляться в формате markdown-чекбокса `- [ ] T-01 ...`, иначе `openspec validate --strict` вернёт ошибку.
 
 ---
 

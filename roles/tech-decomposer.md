@@ -24,7 +24,7 @@ writes:
 
 ## Рабочий протокол
 1. Прочитай `design.md`, `ui-spec.md` (если есть) и `test-plan.md`.
-2. Сформируй задачи (`T-01`, `T-02`, ...) в `openspec/changes/<slug>/tasks.md`, указывая для каждой:
+2. Сформируй задачи (`T-01`, `T-02`, ...) в `openspec/changes/<slug>/tasks.md`, **обязательно оформляя каждую задачу в формате markdown-чекбокса `- [ ] T-01 ...`** (требование `openspec validate --strict`) и указывая для каждой:
    - целевой `workspace` (`backend` / `frontend` / др.) и роль (`backend-dev` / `frontend-dev`);
    - `depends_on` (порядок выполнения);
    - `file_scope` (ориентировочные модули/директории для исключения конфликтов);

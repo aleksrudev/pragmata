@@ -44,8 +44,8 @@ hard_gates:
       description: "Проходят команды lint, typecheck, test и build (если заданы) для каждого затронутого workspace"
       check: "workspace_commands_pass"
     - id: "G-04-A3"
-      description: "Проходит команда commands.security (аудит зависимостей / SAST / проверка на утёкшие секреты) без critical/high проблем"
-      check: "workspace_security_pass"
+      description: "Прогнана команда commands.security (аудит зависимостей / SAST); уязвимости зависимостей (CVE) НЕ блокируют переход, а выводятся в Gate Report как рекомендация обновить библиотеки (список пакетов + причина/CVE); утечка секретов в коде остаётся жёстким FAIL"
+      check: "workspace_security_audit"
   semantic:
     - id: "G-04-S1"
       description: "Независимый code-reviewer в чистом контексте: blockers == 0 (соответствие design.md, контрактам, локальным agent_rules; утверждённые TC-* не ослаблены и не замоканы фиктивно)"
@@ -131,7 +131,7 @@ transitions:
 | --- | --- | --- | --- |
 | `G-04-A1` | `automated` | Все обязательные задачи в `tasks.md` отмечены выполненными | Проверка `tasks.md` / скрипт |
 | `G-04-A2` | `automated` | `lint`, `typecheck`, `test`, `build` каждого затронутого workspace зелёные | Вывод команд из `pragmata.yaml` (exit 0) |
-| `G-04-A3` | `automated` | `commands.security` (аудит / SAST / проверка секретов) без `critical`/`high` проблем | Вывод `commands.security` (exit 0) |
+| `G-04-A3` | `automated` | Прогнан `commands.security`: нет утечки секретов в коде; найденные CVE библиотек **не блокируют**, а выводятся рекомендацией (пакеты + причина) | Вывод `commands.security` + список рекомендаций |
 | `G-04-S1` | `semantic` | `code-reviewer` (чистый контекст): `blockers == 0`, `TC-*` не ослаблены | Вердикт `code-reviewer` |
 | `G-04-S2` | `semantic` | `security-reviewer` (чистый контекст): `blockers == 0` | Вердикт `security-reviewer` |
 

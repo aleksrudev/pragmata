@@ -129,6 +129,7 @@ flowchart TD
    - убедиться в чистоте уборки (нет временных файлов, тестовых дампов/логов, debug-выводов и висящих фоновых процессов);
    - синхронизировать ветку со свежим `develop`;
    - выполнить `openspec archive` через `adapters/openspec.md` (и проверить, что активная папка `openspec/changes/<slug>/` перенесена в `archive/`);
+   - если у фичи задан `roadmap_ref`, обновить её статус в `docs/project/roadmap.yaml` на `completed`;
    - перевести `state.yaml` фичи в `archived` и подготовить PR-сводку;
    - после merge PR в `develop` выполнить уборку worktree и слитой ветки через `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch`.
 
