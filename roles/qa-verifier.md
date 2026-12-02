@@ -30,4 +30,5 @@ writes:
 2. Если для какого-то `TC-*` не хватает integration / contract / E2E-проверки — допиши её.
 3. Прогони полный набор тестов и `commands.security` для всех `affected_workspaces`.
 4. Проверь соответствие UI-состояний и базового a11y (`ui-spec.md`, если затронут фронт).
-5. Сформируй `openspec/changes/<slug>/verification-report.md` по шаблону `templates/verification-report.md` с полной **Traceability Matrix**, статусами прогонов и готовой PR-сводкой.
+5. **Уборка:** останови все тестовые серверы/процессы и удали временные артефакты/логи прогона (в репозитории остаются только реальные автотесты и `verification-report.md`).
+6. Сформируй `openspec/changes/<slug>/verification-report.md` по шаблону `templates/verification-report.md` с полной **Traceability Matrix**, статусами прогонов и готовой PR-сводкой.

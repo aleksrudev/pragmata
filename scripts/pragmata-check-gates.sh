@@ -12,6 +12,7 @@
 #   --has-frontend      Требовать наличие ui-spec.md в 03-spec-design
 #   --check-human       Проверять, что в state.yaml для фазы выставлен human status: approved
 #   --run-openspec      Запускать 'openspec validate', если CLI установлен
+#   --check-clean-git   Проверять, что в git нет незакоммиченных правок и untracked-мусора
 
 set -euo pipefail
 
@@ -21,6 +22,7 @@ ROOT="."
 HAS_FRONTEND=false
 CHECK_HUMAN=false
 RUN_OPENSPEC=false
+CHECK_CLEAN_GIT=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -30,8 +32,9 @@ while [[ $# -gt 0 ]]; do
     --has-frontend) HAS_FRONTEND=true; shift 1 ;;
     --check-human) CHECK_HUMAN=true; shift 1 ;;
     --run-openspec) RUN_OPENSPEC=true; shift 1 ;;
+    --check-clean-git) CHECK_CLEAN_GIT=true; shift 1 ;;
     -h|--help)
-      sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) echo "Неизвестная опция: $1" >&2; exit 1 ;;
@@ -183,6 +186,26 @@ check_human_approved() {
   fi
 }
 
+check_clean_git() {
+  local gate_id="$1"
+  if [[ "$CHECK_CLEAN_GIT" != "true" ]]; then
+    return
+  fi
+  if ! git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    record_gate "$gate_id" "automated" "Дерево git чистое (нет untracked-мусора)" "FAIL" "${ROOT} не является git-репозиторием"
+    return
+  fi
+  local dirty
+  dirty="$(git -C "$ROOT" status --porcelain 2>/dev/null || true)"
+  if [[ -z "$dirty" ]]; then
+    record_gate "$gate_id" "automated" "Дерево git чистое (нет untracked-мусора)" "PASS" "git status --porcelain: clean"
+  else
+    local sample
+    sample="$(echo "$dirty" | head -n 3 | tr '\n' '; ')"
+    record_gate "$gate_id" "automated" "Дерево git чистое (нет untracked-мусора)" "FAIL" "незакоммиченные/untracked файлы: ${sample}"
+  fi
+}
+
 # Проверки по фазам
 case "$STAGE" in
   01-discovery)
@@ -250,6 +273,7 @@ case "$STAGE" in
       record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "FAIL" "отсутствуют TC-* или есть FAIL в verification-report.md"
     fi
     check_openspec_cli "G-05-A3"
+    check_clean_git "G-05-A4"
     check_open_blockers "G-05-BLK"
     check_human_approved "G-05-H1"
     ;;

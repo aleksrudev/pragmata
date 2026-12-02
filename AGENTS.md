@@ -40,7 +40,7 @@
 │   ├── profiles/             # Профили запуска (full.yaml, feature.yaml, light.yaml)
 │   └── stages/               # Шаблон и формальные спецификации 5 фаз (01-discovery .. 05-verify-ship)
 ├── roles/                    # Декларативные профили 19 ролей (исполнители и независимые ревьюеры)
-├── scripts/                  # Портативные bash DX-скрипты (pragmata-feature-init.sh, pragmata-check-gates.sh)
+├── scripts/                  # Портативные bash DX-скрипты (feature-init, feature-cleanup, check-gates)
 ├── templates/                # Шаблоны pragmata.yaml, state.yaml, target-AGENTS.md и артефактов фаз
 ├── draft/                    # Исходные черновики, заметки, концепции
 │   ├── ideas.md              # Свободные идеи и наброски
@@ -77,5 +77,5 @@
 
 - **Ядро фреймворка:** декларативные спецификации (Markdown + YAML frontmatter), схемы (SVG / Mermaid).
 - **DX-утилиты (`scripts/`):** портативный `bash` без внешних зависимостей (macOS / Linux).
-- **Проверка скриптов:** `bash -n scripts/pragmata-feature-init.sh && bash -n scripts/pragmata-check-gates.sh`
+- **Проверка скриптов:** `bash -n scripts/pragmata-feature-init.sh && bash -n scripts/pragmata-feature-cleanup.sh && bash -n scripts/pragmata-check-gates.sh`
 - **Проверка SVG:** `xmllint --noout docs/assets/pragmata-process.svg`

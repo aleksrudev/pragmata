@@ -53,6 +53,10 @@
      --has-frontend \
      --run-openspec
    ```
+7. **Уборка после merge PR в `develop`** (удаляет worktree и слитую ветку с защитой от потери незакоммиченных правок):
+   ```bash
+   .pragmata/scripts/pragmata-feature-cleanup.sh my-feature --delete-branch
+   ```
 
 ---
 

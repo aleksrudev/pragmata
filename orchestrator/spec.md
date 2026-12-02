@@ -126,9 +126,11 @@ flowchart TD
 2. Пометить текущий этап `completed` (`completed_at`), добавить запись в `history[]`.
 3. Установить `current_stage` на следующий активный этап профиля (`transitions.next`).
 4. На финале фичевого контура (после `05-verify-ship` и одобрения человека):
+   - убедиться в чистоте уборки (нет временных файлов, тестовых дампов/логов, debug-выводов и висящих фоновых процессов);
    - синхронизировать ветку со свежим `develop`;
-   - выполнить `openspec archive` через `adapters/openspec.md`;
-   - перевести `state.yaml` фичи в `archived` и подготовить PR-сводку.
+   - выполнить `openspec archive` через `adapters/openspec.md` (и проверить, что активная папка `openspec/changes/<slug>/` перенесена в `archive/`);
+   - перевести `state.yaml` фичи в `archived` и подготовить PR-сводку;
+   - после merge PR в `develop` выполнить уборку worktree и слитой ветки через `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch`.
 
 ---
 

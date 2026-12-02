@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Pragmata DX Helper: безопасная уборка фичевого git worktree и слитой ветки после merge
+# Работает на чистом bash (macOS / Linux) без внешних зависимостей.
+#
+# Использование:
+#   .pragmata/scripts/pragmata-feature-cleanup.sh <feature-slug> [опции]
+#
+# Опции:
+#   --base <branch>          Базовая ветка для проверки merge (по умолчанию: develop)
+#   --worktrees-root <dir>   Корневая папка worktrees (по умолчанию: из pragmata.yaml или .worktrees)
+#   --delete-branch          Удалить локальную ветку feature/<slug> (безопасно через -d, если слита)
+#   --extra-repo <id:path>   Дополнительный git-репозиторий для multi-repo (можно указывать несколько раз)
+#   --force                  Принудительно удалить worktree (и ветку через -D), даже при наличии правок
+
+set -euo pipefail
+
+usage() {
+  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+if [[ $# -lt 1 ]] || [[ "$1" == "-h" ]] || [[ "$1" == "--help" ]]; then
+  usage
+fi
+
+SLUG="$1"
+shift
+
+if [[ ! "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+  echo "Ошибка: slug должен содержать только [a-z0-9-] (получено: '$SLUG')" >&2
+  exit 1
+fi
+
+BASE_BRANCH="develop"
+WORKTREES_ROOT=""
+DELETE_BRANCH=false
+FORCE=false
+EXTRA_REPOS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --base) BASE_BRANCH="$2"; shift 2 ;;
+    --worktrees-root) WORKTREES_ROOT="$2"; shift 2 ;;
+    --delete-branch) DELETE_BRANCH=true; shift 1 ;;
+    --extra-repo) EXTRA_REPOS+=("$2"); shift 2 ;;
+    --force) FORCE=true; shift 1 ;;
+    *) echo "Неизвестная опция: $1" >&2; usage ;;
+  esac
+done
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+PROJECT_NAME="$(basename "$REPO_ROOT")"
+BRANCH="feature/${SLUG}"
+
+# Читаем worktrees_root из pragmata.yaml, если не передан явно
+if [[ -z "$WORKTREES_ROOT" ]]; then
+  if [[ -f "${REPO_ROOT}/pragmata.yaml" ]]; then
+    cfg_wt="$(awk -F: '/^[[:space:]]*worktrees_root:/ {
+      val=$2; sub(/#.*/, "", val); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", val); print val; exit
+    }' "${REPO_ROOT}/pragmata.yaml")"
+    WORKTREES_ROOT="${cfg_wt:-.worktrees}"
+  else
+    WORKTREES_ROOT=".worktrees"
+  fi
+fi
+
+if [[ "$WORKTREES_ROOT" = /* ]]; then
+  WORKTREES_ABS="$WORKTREES_ROOT"
+else
+  WORKTREES_ABS="${REPO_ROOT}/${WORKTREES_ROOT}"
+fi
+
+cleanup_repo_worktree() {
+  local repo_dir="$1"
+  local wt_path="$2"
+  local label="$3"
+
+  if [[ -d "$wt_path" ]]; then
+    local dirty
+    dirty="$(git -C "$wt_path" status --porcelain 2>/dev/null || true)"
+    if [[ -n "$dirty" && "$FORCE" != "true" ]]; then
+      echo "ОШИБКА [${label}]: в worktree '${wt_path}' есть незакоммиченные изменения или untracked-файлы!" >&2
+      echo "$dirty" >&2
+      echo "Закоммить/удали их вручную или передай --force." >&2
+      exit 1
+    fi
+
+    echo "==> [${label}] Удаляю worktree: ${wt_path}"
+    if [[ "$FORCE" == "true" ]]; then
+      git -C "$repo_dir" worktree remove --force "$wt_path"
+    else
+      git -C "$repo_dir" worktree remove "$wt_path"
+    fi
+  else
+    echo "==> [${label}] Worktree '${wt_path}' уже отсутствует, выполняю prune."
+  fi
+
+  git -C "$repo_dir" worktree prune
+
+  if [[ "$DELETE_BRANCH" == "true" ]]; then
+    if git -C "$repo_dir" rev-parse --verify "$BRANCH" >/dev/null 2>&1; then
+      if [[ "$FORCE" == "true" ]]; then
+        echo "==> [${label}] Принудительно удаляю ветку ${BRANCH} (-D)"
+        git -C "$repo_dir" branch -D "$BRANCH"
+      else
+        echo "==> [${label}] Удаляю слитую ветку ${BRANCH} (-d)"
+        git -C "$repo_dir" branch -d "$BRANCH"
+      fi
+    else
+      echo "==> [${label}] Ветка ${BRANCH} уже отсутствует."
+    fi
+  fi
+}
+
+# Основной репозиторий
+if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
+  MAIN_WT_PATH="${WORKTREES_ABS}/${SLUG}"
+else
+  MAIN_WT_PATH="${WORKTREES_ABS}/${PROJECT_NAME}-${SLUG}"
+fi
+cleanup_repo_worktree "$REPO_ROOT" "$MAIN_WT_PATH" "root"
+
+# Дополнительные репозитории (multi-repo)
+for entry in "${EXTRA_REPOS[@]:-}"; do
+  [[ -z "$entry" ]] && continue
+  ws_id="${entry%%:*}"
+  ws_repo="${entry#*:}"
+  ws_repo_abs="$(cd "$ws_repo" && pwd)"
+  ws_repo_name="$(basename "$ws_repo_abs")"
+  ws_wt_path="${WORKTREES_ABS}/${ws_repo_name}-${SLUG}"
+  cleanup_repo_worktree "$ws_repo_abs" "$ws_wt_path" "$ws_id"
+done
+
+# Если папка .worktrees пуста — аккуратно убираем её (опционально)
+if [[ -d "$WORKTREES_ABS" ]] && [[ -z "$(ls -A "$WORKTREES_ABS" 2>/dev/null)" ]]; then
+  rmdir "$WORKTREES_ABS" 2>/dev/null || true
+fi
+
+echo ""
+echo "Уборка фичи '${SLUG}' завершена чисто."
