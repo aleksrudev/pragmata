@@ -1,0 +1,19 @@
+# Продуктовая дорожная карта фич (Feature Slices)
+# Расположение: docs/project/roadmap.yaml
+
+schema_version: 1
+
+features:
+  - id: "F-001"
+    slug: "<feature-slug>"
+    title: "<Краткое название вертикальной фичи>"
+    bounded_context: "<context-name>"
+    priority: "P0"                   # P0 | P1 | P2
+    status: "planned"                # planned | in_progress | completed
+    depends_on: []                   # Список ID фич, например ["F-000"]
+    affected_workspaces:             # Воркспейсы из pragmata.yaml
+      - "backend"
+      - "frontend"
+    goal: "<Какую проверяемую ценность даёт эта фича>"
+    acceptance_summary:
+      - "<Высокоуровневый критерий готовности 1>"

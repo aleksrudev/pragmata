@@ -1,0 +1,24 @@
+# Внутренние локальные папки разработки Pragmata (не включаются в сабмодуль)
+draft/
+history/
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Секреты, логи и временные файлы
+.env
+.env.*
+*.log
+tmp/
+.cache/
+
+# Локальные настройки агентских сред
+.claude/settings.local.json
+.codex/
+.cursor/

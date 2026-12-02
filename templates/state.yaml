@@ -1,0 +1,126 @@
+# Pragmata Pipeline State (Template v0.2 — 5-фазная модель)
+# Расположение:
+#   - Проектный контур (01-discovery, 02-domain): docs/project/state.yaml
+#   - Фичевый контур (03-spec-design, 04-dev, 05-verify-ship): openspec/changes/<feature-slug>/state.yaml
+
+schema_version: 1
+
+# Контур и профиль запуска
+contour: "feature"                  # project | feature
+profile: "feature"                  # full | feature | light
+
+project:
+  name: "<project-name>"
+  base_branch: "develop"
+
+# Заполняется для contour: feature (для contour: project устанавливается null)
+feature:
+  slug: "<feature-slug>"
+  title: "<Краткое название фичи>"
+  roadmap_ref: "F-001"              # Ссылка на карточку в docs/project/roadmap.yaml (если есть)
+  branch: "feature/<feature-slug>"
+  openspec_change: "openspec/changes/<feature-slug>"
+  affected_workspaces: ["backend", "frontend"]
+  # Для monorepo/single-repo — одна запись (root); для multi-repo — по записи на каждый затронутый workspace
+  worktrees:
+    root:
+      branch: "feature/<feature-slug>"
+      path: "../.worktrees/<project-name>-<feature-slug>"
+
+# Текущее состояние пайплайна
+status: "in_progress"               # in_progress | awaiting_approval | blocked | completed | archived
+current_stage: "03-spec-design"     # ID активной фазы из pipeline/stages/
+updated_at: "2026-01-01T00:00:00Z"
+
+# Любой элемент в open_blockers БЛОКИРУЕТ переход на следующую фазу
+open_blockers: []
+# Пример записи:
+#   - id: "BLK-001"
+#     stage: "03-spec-design"
+#     description: "Не утверждён способ аутентификации для внешнего webhook"
+#     owner: "human"                # human | role
+#     created_at: "2026-01-01T12:00:00Z"
+
+# Состояние фаз (для contour: project — 01-discovery, 02-domain; для contour: feature — 03..05)
+stages:
+  03-spec-design:
+    status: "in_progress"           # pending | in_progress | awaiting_approval | completed | skipped | blocked
+    attempts: 1
+    started_at: "2026-01-01T10:00:00Z"
+    completed_at: null
+    artifacts: []                   # Пути к созданным/обновлённым артефактам фазы
+    review:
+      reviewer_role: "spec-arch-reviewer"
+      status: "pending"             # pending | pass | fail | skipped
+      blockers: []                  # Любой blocker => semantic FAIL
+      suggestions: []               # Не блокируют переход, выводятся в Gate Report
+    gates:
+      automated:
+        - id: "G-03-A1"
+          status: "pending"         # pending | pass | fail
+          evidence: null
+      semantic:
+        - id: "G-03-S1"
+          status: "pending"         # pending | pass | fail
+          evidence: null
+      human:
+        required: true
+        status: "pending"           # pending | approved | rejected
+        approved_at: null
+        note: null
+    feedback_history: []
+    # Пример записи отката:
+    #   - timestamp: "2026-01-01T11:30:00Z"
+    #     target_stage: "02-domain"
+    #     reason: "Обнаружен новый термин-омоним, требуется разделение контекста"
+    #     resolved: false
+
+  04-dev:
+    status: "pending"
+    attempts: 0
+    started_at: null
+    completed_at: null
+    artifacts: []
+    review:
+      reviewer_role: "code-reviewer"
+      status: "pending"
+      blockers: []
+      suggestions: []
+    gates:
+      automated: []
+      semantic: []
+      human:
+        required: false             # Авто-гейты + Code Reviewer; человек подключается при эскалации
+        status: "pending"
+        approved_at: null
+        note: null
+    feedback_history: []
+
+  05-verify-ship:
+    status: "pending"
+    attempts: 0
+    started_at: null
+    completed_at: null
+    artifacts: []
+    review:
+      reviewer_role: null           # QA-агент сам выступает независимым верификатором кода
+      status: "skipped"
+      blockers: []
+      suggestions: []
+    gates:
+      automated: []
+      semantic: []
+      human:
+        required: true              # Финальная приёмка перед openspec archive и PR
+        status: "pending"
+        approved_at: null
+        note: null
+    feedback_history: []
+
+# Append-only аудит переходов (ведёт Оркестратор)
+history:
+  - timestamp: "2026-01-01T10:00:00Z"
+    event: "feature_initialized"    # feature_initialized | stage_started | review_failed | review_passed | gate_failed | gate_passed | human_approved | human_rejected | stage_completed | feedback_triggered | archived
+    stage: "03-spec-design"
+    actor: "orchestrator"           # orchestrator | human | <role-id>
+    note: "Создан фичевый worktree и инициализирован openspec change"

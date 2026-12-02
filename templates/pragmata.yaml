@@ -1,0 +1,70 @@
+# Pragmata Project Config (Template v0.1)
+# Располагается в корне целевого (или управляющего) репозитория: pragmata.yaml
+
+schema_version: 1
+
+project:
+  name: "<project-name>"
+  # Топология репозиториев: single-repo | monorepo | multi-repo
+  # Роли Pragmata не зависят от топологии — они работают через абстракцию workspaces.
+  topology: "monorepo"
+  default_profile: "feature"         # full | feature | light
+
+git:
+  flow: "git-flow"
+  base_branch: "develop"
+  feature_branch_prefix: "feature/"
+  worktrees_root: "../.worktrees"    # Базовая папка для фичевых worktree
+
+openspec:
+  enabled: true
+  root: "openspec"
+  archive_before_pr: true            # Выполнять openspec archive после sync с base_branch
+
+paths:
+  project_docs: "docs/project"       # Проектный контур: discovery, as-is-to-be, glossary, context-map, roadmap
+  project_state: "docs/project/state.yaml"
+
+# Слои правил (приоритет при конфликте):
+#   1. Процесс, фазы, Hard Gates, границы задачи -> всегда Pragmata (.pragmata/)
+#   2. Стандарты кода, паттерны стека, тесты     -> всегда локальные agent_rules воркспейса
+rules_precedence:
+  process: "pragmata"
+  code_standards: "workspace"
+
+# Общие правила репозитория (опционально, передаются в 03-spec-design)
+shared_agent_rules: []
+# - "AGENTS.md"
+
+# Целевые модули / сервисы / репозитории (бэк, фронт, микросервисы, fullstack)
+workspaces:
+  backend:
+    kind: "backend"                  # backend | frontend | fullstack | service | package
+    git_mode: "same_repo"            # same_repo (monorepo/single-repo) | separate_repo (multi-repo)
+    path: "backend"                  # Относительно корня (для separate_repo, например "../my-api")
+    base_branch: "develop"           # Используется для separate_repo (иначе наследуется из git.base_branch)
+    stack: "laravel-php"             # Свободная метка стека (для контекста архитектора/ревьюера)
+    agent_rules:                     # Подгружаются ТОЛЬКО ролям, работающим с этим workspace
+      - "backend/AGENTS.md"
+    commands:                        # Подставляются в automated Hard Gates (04-dev, 05-verify-ship)
+      lint: "composer lint"
+      typecheck: "composer analyse"
+      test: "php artisan test"
+      security: "composer audit"     # Аудит зависимостей / SAST / проверка секретов (gitleaks, semgrep и т.п.)
+      build: null
+
+  frontend:
+    kind: "frontend"
+    git_mode: "same_repo"
+    path: "frontend"
+    base_branch: "develop"
+    stack: "vue-typescript"
+    design_system: "docs/project/design-system.md"  # UI-kit / токены / ссылка на Figma для ui-ux-designer
+    agent_rules:
+      - "frontend/AGENTS.md"
+    commands:
+      lint: "pnpm lint"
+      typecheck: "pnpm typecheck"
+      test: "pnpm test"
+      security: "pnpm audit --audit-level=high"
+      build: "pnpm build"

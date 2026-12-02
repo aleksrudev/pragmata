@@ -1,0 +1,19 @@
+# Профиль запуска: feature (Новая фича в существующем проекте)
+id: "feature"
+description: "Стандартный цикл фичи в изолированном feature/<slug> worktree поверх существующих проектных документов и openspec/specs/. Всего 2 остановки с человеком: до кода (03) и на приёмке (05)."
+
+contours:
+  project:
+    stages: []                        # Проектный контур уже готов; обновляется только через feedback_to
+
+  feature:
+    stages:
+      - "03-spec-design"
+      - "04-dev"
+      - "05-verify-ship"
+    human_gates: ["03-spec-design", "05-verify-ship"]
+
+reviewers:
+  03-spec-design: ["spec-arch-reviewer"]
+  04-dev: ["code-reviewer", "security-reviewer"]
+  05-verify-ship: []                  # Верификация выполняется qa-verifier

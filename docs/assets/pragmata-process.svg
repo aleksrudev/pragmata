@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 950" width="1440" height="950" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1440" height="950" rx="16" fill="#F8FAFC"/>
+  <rect x="8" y="8" width="1424" height="934" rx="12" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="40" y="50" font-size="24" font-weight="700" fill="#0F172A">PRAGMATA — Архитектура процесса агентской разработки</text>
+  <text x="40" y="74" font-size="13.5" fill="#475569">5 фаз · 2 контура · OpenSpec (SDD) · Изолированные роли &amp; независимый Reviewer · Spec-First TDD · Git Flow + worktrees</text>
+
+  <!-- Legend (top right) -->
+  <g transform="translate(1055, 36)">
+    <rect x="0" y="0" width="108" height="24" rx="12" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+    <text x="54" y="16" font-size="11" font-weight="600" fill="#92400E" text-anchor="middle">HUMAN GATE</text>
+
+    <rect x="118" y="0" width="114" height="24" rx="12" fill="#F3E8FF" stroke="#9333EA" stroke-width="1"/>
+    <text x="175" y="16" font-size="11" font-weight="600" fill="#6B21A8" text-anchor="middle">REVIEWER GATE</text>
+
+    <rect x="242" y="0" width="102" height="24" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="1"/>
+    <text x="293" y="16" font-size="11" font-weight="600" fill="#075985" text-anchor="middle">AUTO GATE</text>
+  </g>
+
+  <!-- ==================== TOP LAYER: HUMAN & ORCHESTRATOR ==================== -->
+  <!-- Human Card -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="96" width="290" height="94" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+    <text x="58" y="122" font-size="14" font-weight="700" fill="#92400E">Человек (Human-in-the-Loop)</text>
+    <text x="58" y="143" font-size="12" fill="#78350F">• Задаёт идею и цели продукта</text>
+    <text x="58" y="161" font-size="12" fill="#78350F">• Утверждает 4 ключевых гейта</text>
+    <text x="58" y="179" font-size="12" fill="#78350F">• Подключается при эскалациях</text>
+  </g>
+
+  <!-- Orchestrator Card -->
+  <g filter="url(#shadow)">
+    <rect x="380" y="96" width="670" height="94" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+    <text x="400" y="122" font-size="15" font-weight="700" fill="#312E81">Оркестратор Pragmata (Единый дирижёр / Process Controller)</text>
+    <text x="400" y="143" font-size="12" fill="#3730A3">• Control Loop: Load → Preconditions → Context Bundle → Delegate → Hard Gates → Human → Transition</text>
+    <text x="400" y="161" font-size="12" fill="#3730A3">• Не пишет продуктовый код напрямую · Запускает каждую роль и Reviewer как свежий субагент</text>
+    <text x="400" y="179" font-size="12" fill="#3730A3">• Fail-Closed: любой FAIL, blocker ревьюера или open_blockers блокирует переход · Формирует Gate Report</text>
+  </g>
+
+  <!-- Core & Config Card -->
+  <g filter="url(#shadow)">
+    <rect x="1100" y="96" width="300" height="94" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="1118" y="122" font-size="14" font-weight="700" fill="#1E293B">Ядро и конфигурация</text>
+    <text x="1118" y="143" font-size="12" fill="#475569">• .pragmata/ (read-only git submodule)</text>
+    <text x="1118" y="161" font-size="12" fill="#475569">• pragmata.yaml (workspaces, rules, CLI)</text>
+    <text x="1118" y="179" font-size="12" fill="#475569">• adapters/openspec.md + state.yaml</text>
+  </g>
+
+  <!-- Top Layer Connectors -->
+  <line x1="330" y1="143" x2="376" y2="143" stroke="#D97706" stroke-width="2" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)"/>
+  <line x1="1098" y1="143" x2="1054" y2="143" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+  <!-- Orchestrator downward control indicator -->
+  <line x1="715" y1="190" x2="715" y2="216" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrow-indigo)"/>
+
+  <!-- ==================== ROW 1: PROJECT CONTOUR ==================== -->
+  <rect x="40" y="218" width="1360" height="224" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+  <rect x="56" y="228" width="460" height="24" rx="6" fill="#DBEAFE"/>
+  <text x="68" y="244" font-size="12" font-weight="700" fill="#1E40AF">ПРОЕКТНЫЙ КОНТУР  ·  ветка develop / main</text>
+  <text x="530" y="244" font-size="12" fill="#1D4ED8">docs/project/state.yaml  ·  openspec/specs/ (Source of Truth)  ·  1 раз на продукт / эпик</text>
+
+  <!-- Stage 01: Discovery -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="264" width="510" height="162" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+    <rect x="60" y="264" width="510" height="32" rx="10" fill="#2563EB"/>
+    <rect x="60" y="284" width="510" height="12" fill="#2563EB"/>
+    <text x="76" y="285" font-size="13.5" font-weight="700" fill="#FFFFFF">01-discovery  ·  Идея + Discovery + Бизнес-анализ</text>
+
+    <text x="76" y="316" font-size="11.5" font-weight="600" fill="#334155">Внутренние роли (изолированные):</text>
+    <rect x="76" y="323" width="268" height="22" rx="5" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="210" y="338" font-size="11.5" fill="#1E293B" text-anchor="middle">Product Discovery  →  Business Analyst</text>
+
+    <text x="76" y="362" font-size="11.5" font-weight="600" fill="#334155">Артефакты (docs/project/):</text>
+    <text x="76" y="379" font-size="11.5" fill="#475569">discovery.md · as-is-to-be.md (gap-анализ) · business-processes.md</text>
+
+    <!-- Gates Bar -->
+    <line x1="72" y1="391" x2="558" y2="391" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="76" y="398" width="182" height="21" rx="10" fill="#F3E8FF" stroke="#9333EA"/>
+    <text x="167" y="412" font-size="10.5" font-weight="600" fill="#6B21A8" text-anchor="middle">Discovery / BA Reviewer</text>
+    <rect x="268" y="398" width="286" height="21" rx="10" fill="#FEF3C7" stroke="#F59E0B"/>
+    <text x="411" y="412" font-size="10.5" font-weight="600" fill="#92400E" text-anchor="middle">HUMAN GATE 1: AS-IS, TO-BE и scope MVP</text>
+  </g>
+
+  <!-- Arrow 01 -> 02 -->
+  <line x1="570" y1="345" x2="616" y2="345" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Stage 02: Domain -->
+  <g filter="url(#shadow)">
+    <rect x="620" y="264" width="540" height="162" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+    <rect x="620" y="264" width="540" height="32" rx="10" fill="#2563EB"/>
+    <rect x="620" y="284" width="540" height="12" fill="#2563EB"/>
+    <text x="636" y="285" font-size="13.5" font-weight="700" fill="#FFFFFF">02-domain  ·  Стратегический DDD + Нарезка на фичи</text>
+
+    <text x="636" y="316" font-size="11.5" font-weight="600" fill="#334155">Под-конвейер DDD-ролей:</text>
+    <rect x="636" y="323" width="445" height="22" rx="5" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="858" y="338" font-size="11.5" fill="#1E293B" text-anchor="middle">Event Storming → Терминолог → Архитектор → Context Map + Нарезка</text>
+
+    <text x="636" y="362" font-size="11.5" font-weight="600" fill="#334155">Артефакты:</text>
+    <text x="636" y="379" font-size="11.5" fill="#475569">glossary.md · context-map.md · базовые openspec/specs/ · roadmap.yaml</text>
+
+    <!-- Gates Bar -->
+    <line x1="632" y1="391" x2="1148" y2="391" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="636" y="398" width="146" height="21" rx="10" fill="#F3E8FF" stroke="#9333EA"/>
+    <text x="709" y="412" font-size="10.5" font-weight="600" fill="#6B21A8" text-anchor="middle">DDD Reviewer</text>
+    <rect x="792" y="398" width="352" height="21" rx="10" fill="#FEF3C7" stroke="#F59E0B"/>
+    <text x="968" y="412" font-size="10.5" font-weight="600" fill="#92400E" text-anchor="middle">HUMAN GATE 2: Единый язык, контексты и фичи</text>
+  </g>
+
+  <!-- Arrow 02 -> Feature Slices -->
+  <line x1="1160" y1="345" x2="1196" y2="345" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Feature Slices Box -->
+  <g filter="url(#shadow)">
+    <rect x="1200" y="274" width="180" height="142" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="1290" y="297" font-size="12.5" font-weight="700" fill="#065F46" text-anchor="middle">Нарезка на фичи</text>
+    <text x="1290" y="313" font-size="11" fill="#475569" text-anchor="middle">(roadmap.yaml)</text>
+
+    <rect x="1218" y="324" width="144" height="22" rx="5" fill="#D1FAE5" stroke="#10B981"/>
+    <text x="1290" y="339" font-size="11" font-weight="600" fill="#065F46" text-anchor="middle">feature/A (worktree)</text>
+
+    <rect x="1218" y="352" width="144" height="22" rx="5" fill="#D1FAE5" stroke="#10B981"/>
+    <text x="1290" y="367" font-size="11" font-weight="600" fill="#065F46" text-anchor="middle">feature/B (worktree)</text>
+
+    <rect x="1218" y="380" width="144" height="22" rx="5" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="1290" y="395" font-size="11" fill="#047857" text-anchor="middle">feature/C (параллельно)</text>
+  </g>
+
+  <!-- Transition arrow from Feature Slices down to 03-spec-design -->
+  <path d="M 1290 416 L 1290 458 L 260 458 L 260 544" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+  <rect x="500" y="447" width="330" height="22" rx="11" fill="#ECFDF5" stroke="#10B981"/>
+  <text x="665" y="462" font-size="11" font-weight="600" fill="#065F46" text-anchor="middle">Запуск параллельных фич в изолированных git worktree</text>
+
+  <!-- Feedback dashed arrow: 03-spec-design -> 02-domain -->
+  <path d="M 390 548 L 390 484 L 890 484 L 890 430" fill="none" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-slate)"/>
+  <rect x="905" y="473" width="225" height="20" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="1017" y="487" font-size="10.5" fill="#475569" text-anchor="middle">feedback_to: уточнение границ/терминов</text>
+
+  <!-- ==================== ROW 2: FEATURE CONTOUR ==================== -->
+  <g transform="translate(0, 20)">
+  <rect x="40" y="486" width="1360" height="292" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+  <rect x="56" y="496" width="490" height="24" rx="6" fill="#D1FAE5"/>
+  <text x="68" y="512" font-size="12" font-weight="700" fill="#065F46">ФИЧЕВЫЙ КОНТУР  ·  ветка feature/&lt;slug&gt; в git worktree</text>
+  <text x="560" y="512" font-size="12" fill="#047857">openspec/changes/&lt;slug&gt;/ (дельта-спеки + state.yaml)  ·  всего 2 остановки с человеком на фичу</text>
+
+  <!-- Stage 03: Spec & Design -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="532" width="415" height="228" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+    <rect x="60" y="532" width="415" height="32" rx="10" fill="#059669"/>
+    <rect x="60" y="552" width="415" height="12" fill="#059669"/>
+    <text x="76" y="553" font-size="13.5" font-weight="700" fill="#FFFFFF">03-spec-design  ·  Спека, DDD, TDD, Задачи</text>
+
+    <text x="76" y="582" font-size="11.5" font-weight="600" fill="#334155">Под-конвейер ролей:</text>
+    <rect x="76" y="589" width="383" height="22" rx="5" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="267" y="604" font-size="10.5" fill="#1E293B" text-anchor="middle">SA → Tactical DDD → UI/UX (фронт) → Test Designer → Decomposer</text>
+
+    <text x="76" y="628" font-size="11.5" font-weight="600" fill="#334155">Выходы (openspec/changes/&lt;slug&gt;/):</text>
+    <text x="76" y="645" font-size="11.5" fill="#475569">• proposal.md + дельта-спеки (ADDED / MODIFIED / REMOVED)</text>
+    <text x="76" y="662" font-size="11.5" fill="#475569">• API-контракты + design.md + ui-spec.md (если фронт)</text>
+    <text x="76" y="679" font-size="11.5" font-weight="600" fill="#065F46">• test-plan.md (утверждённые TC-01..N до кода) + tasks.md</text>
+
+    <!-- Gates Bar -->
+    <line x1="72" y1="692" x2="463" y2="692" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="76" y="700" width="134" height="21" rx="10" fill="#E0F2FE" stroke="#0284C7"/>
+    <text x="143" y="714" font-size="10.5" font-weight="600" fill="#075985" text-anchor="middle">openspec validate</text>
+    <rect x="218" y="700" width="160" height="21" rx="10" fill="#F3E8FF" stroke="#9333EA"/>
+    <text x="298" y="714" font-size="10.5" font-weight="600" fill="#6B21A8" text-anchor="middle">Spec &amp; Arch Reviewer</text>
+
+    <rect x="76" y="728" width="383" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B"/>
+    <text x="267" y="743" font-size="10.5" font-weight="600" fill="#92400E" text-anchor="middle">HUMAN GATE 3: Спека, дизайн, TC-* и задачи → в код</text>
+  </g>
+
+  <!-- Arrow 03 -> 04 -->
+  <line x1="475" y1="646" x2="508" y2="646" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+
+  <!-- Stage 04: Dev -->
+  <g filter="url(#shadow)">
+    <rect x="512" y="532" width="420" height="228" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+    <rect x="512" y="532" width="420" height="32" rx="10" fill="#059669"/>
+    <rect x="512" y="552" width="420" height="12" fill="#059669"/>
+    <text x="528" y="553" font-size="13.5" font-weight="700" fill="#FFFFFF">04-dev  ·  Реализация (Back / Front)</text>
+
+    <!-- Parallel Dev Agents -->
+    <rect x="528" y="576" width="188" height="60" rx="7" fill="#F8FAFC" stroke="#94A3B8"/>
+    <text x="622" y="595" font-size="12" font-weight="700" fill="#0F172A" text-anchor="middle">backend-dev</text>
+    <text x="622" y="611" font-size="10.5" fill="#475569" text-anchor="middle">Fresh subagent</text>
+    <text x="622" y="626" font-size="10.5" fill="#2563EB" text-anchor="middle">backend agent_rules</text>
+
+    <rect x="728" y="576" width="188" height="60" rx="7" fill="#F8FAFC" stroke="#94A3B8"/>
+    <text x="822" y="595" font-size="12" font-weight="700" fill="#0F172A" text-anchor="middle">frontend-dev</text>
+    <text x="822" y="611" font-size="10.5" fill="#475569" text-anchor="middle">Fresh subagent (параллельно)</text>
+    <text x="822" y="626" font-size="10.5" fill="#2563EB" text-anchor="middle">frontend agent_rules</text>
+
+    <!-- Spec-First TDD Box -->
+    <rect x="528" y="646" width="388" height="36" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="722" y="661" font-size="11" font-weight="700" fill="#065F46" text-anchor="middle">Spec-First TDD:  Red (TC-*)  →  Green (код)  →  Refactor</text>
+    <text x="722" y="676" font-size="10.5" fill="#047857" text-anchor="middle">Запрещено молча ослаблять или удалять утверждённые TC-*</text>
+
+    <!-- Gates Bar -->
+    <line x1="524" y1="692" x2="920" y2="692" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="528" y="700" width="194" height="21" rx="10" fill="#E0F2FE" stroke="#0284C7"/>
+    <text x="625" y="714" font-size="10.2" font-weight="600" fill="#075985" text-anchor="middle">lint · type · test · security audit</text>
+    <rect x="728" y="700" width="188" height="21" rx="10" fill="#F3E8FF" stroke="#9333EA"/>
+    <text x="822" y="714" font-size="10.2" font-weight="600" fill="#6B21A8" text-anchor="middle">Code + Security Reviewer</text>
+
+    <rect x="528" y="728" width="388" height="22" rx="11" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="722" y="743" font-size="10.5" fill="#475569" text-anchor="middle">Без остановки человека (подключается только при эскалации)</text>
+  </g>
+
+  <!-- Arrow 04 -> 05 -->
+  <line x1="932" y1="646" x2="965" y2="646" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+
+  <!-- Stage 05: Verify & Ship -->
+  <g filter="url(#shadow)">
+    <rect x="969" y="532" width="411" height="228" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+    <rect x="969" y="532" width="411" height="32" rx="10" fill="#059669"/>
+    <rect x="969" y="552" width="411" height="12" fill="#059669"/>
+    <text x="985" y="553" font-size="13.5" font-weight="700" fill="#FFFFFF">05-verify-ship  ·  QA + OpenSpec Archive</text>
+
+    <text x="985" y="582" font-size="11.5" font-weight="600" fill="#334155">Независимая верификация:</text>
+    <rect x="985" y="589" width="379" height="22" rx="5" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="1174" y="604" font-size="11" fill="#1E293B" text-anchor="middle">QA / Verification Agent (Integration · Contract · E2E)</text>
+
+    <text x="985" y="628" font-size="11.5" font-weight="600" fill="#334155">Приёмка и завершение фичи:</text>
+    <text x="985" y="645" font-size="11.5" font-weight="600" fill="#065F46">• Traceability Matrix: 100% утверждённых TC-* PASS</text>
+    <text x="985" y="662" font-size="11.5" fill="#475569">• Синхронизация ветки со свежим develop</text>
+    <text x="985" y="679" font-size="11.5" fill="#475569">• openspec archive (fold → openspec/specs/) → PR</text>
+
+    <!-- Gates Bar -->
+    <line x1="981" y1="692" x2="1368" y2="692" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="985" y="700" width="184" height="21" rx="10" fill="#E0F2FE" stroke="#0284C7"/>
+    <text x="1077" y="714" font-size="10.5" font-weight="600" fill="#075985" text-anchor="middle">100% TC-* + зелёные тесты</text>
+    <rect x="1177" y="700" width="187" height="21" rx="10" fill="#E0F2FE" stroke="#0284C7"/>
+    <text x="1270" y="714" font-size="10.5" font-weight="600" fill="#075985" text-anchor="middle">openspec archive (exit 0)</text>
+
+    <rect x="985" y="728" width="379" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B"/>
+    <text x="1174" y="743" font-size="10.5" font-weight="600" fill="#92400E" text-anchor="middle">HUMAN GATE 4: Финальная приёмка → Archive → PR</text>
+  </g>
+  </g>
+
+  <!-- ==================== BOTTOM INVARIANTS STRIP ==================== -->
+  <g transform="translate(40, 818)">
+    <rect x="0" y="0" width="328" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="16" y="25" font-size="12.5" font-weight="700" fill="#1E293B">1. Строгая изоляция контекста</text>
+    <text x="16" y="45" font-size="11.5" fill="#475569">Каждая роль и Reviewer запускаются</text>
+    <text x="16" y="62" font-size="11.5" fill="#475569">в чистой сессии (Fresh-Session) только</text>
+    <text x="16" y="79" font-size="11.5" fill="#475569">с whitelist-входами своей фазы.</text>
+
+    <rect x="344" y="0" width="328" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="360" y="25" font-size="12.5" font-weight="700" fill="#1E293B">2. Жёсткие гейты (Fail-Closed)</text>
+    <text x="360" y="45" font-size="11.5" fill="#475569">Переход невозможен без PASS по всем</text>
+    <text x="360" y="62" font-size="11.5" fill="#475569">automated, semantic (Reviewer blockers)</text>
+    <text x="360" y="79" font-size="11.5" fill="#475569">и human гейтам (approved в state.yaml).</text>
+
+    <rect x="688" y="0" width="328" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="704" y="25" font-size="12.5" font-weight="700" fill="#1E293B">3. Любая топология + слои правил</text>
+    <text x="704" y="45" font-size="11.5" fill="#475569">single-repo, monorepo или multi-repo</text>
+    <text x="704" y="62" font-size="11.5" fill="#475569">через workspaces. Процесс → Pragmata,</text>
+    <text x="704" y="79" font-size="11.5" fill="#475569">стандарты кода → правила бэка/фронта.</text>
+
+    <rect x="1032" y="0" width="328" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="1048" y="25" font-size="12.5" font-weight="700" fill="#1E293B">4. OpenSpec + Spec-First TDD</text>
+    <text x="1048" y="45" font-size="11.5" fill="#475569">Живые спеки в openspec/specs/, фичи</text>
+    <text x="1048" y="62" font-size="11.5" fill="#475569">в дельтах openspec/changes/&lt;slug&gt;/.</text>
+    <text x="1048" y="79" font-size="11.5" fill="#475569">TC-* утверждаются до кода и ведут QA.</text>
+  </g>
+</svg>

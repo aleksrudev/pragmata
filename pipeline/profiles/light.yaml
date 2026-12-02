@@ -1,0 +1,25 @@
+# Профиль запуска: light (Мелкая правка / багфикс)
+id: "light"
+description: "Облегчённый цикл для небольших правок и багфиксов: компактная постановка + тест-кейс регрессии → Dev + Code/Security Review → QA + OpenSpec Archive."
+
+contours:
+  project:
+    stages: []
+
+  feature:
+    stages:
+      - "03-spec-design"              # Сокращённый режим: proposal.md + компактный test-plan.md + tasks.md
+      - "04-dev"
+      - "05-verify-ship"
+    human_gates: ["03-spec-design", "05-verify-ship"]
+
+overrides:
+  03-spec-design:
+    roles: ["system-analyst", "tech-decomposer"]
+    skip_ui_spec_if_no_ui_change: true
+    reviewer_enabled: false           # Для мелкой правки достаточно Human Gate 3 + Code/Security Reviewer в 04-dev
+
+reviewers:
+  03-spec-design: []
+  04-dev: ["code-reviewer", "security-reviewer"]
+  05-verify-ship: []

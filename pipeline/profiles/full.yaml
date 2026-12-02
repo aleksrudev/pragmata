@@ -1,0 +1,24 @@
+# Профиль запуска: full (Новый продукт / крупный эпик)
+id: "full"
+description: "Полный сквозной цикл: сначала Проектный контур (01 → 02 + нарезка на фичи), затем Фичевый контур (03 → 05) для каждой фичи в отдельном git worktree."
+
+contours:
+  project:
+    stages:
+      - "01-discovery"
+      - "02-domain"
+    human_gates: ["01-discovery", "02-domain"]
+
+  feature:
+    stages:
+      - "03-spec-design"
+      - "04-dev"
+      - "05-verify-ship"
+    human_gates: ["03-spec-design", "05-verify-ship"]
+
+reviewers:
+  01-discovery: ["discovery-ba-reviewer"]
+  02-domain: ["ddd-reviewer"]
+  03-spec-design: ["spec-arch-reviewer"]
+  04-dev: ["code-reviewer", "security-reviewer"]
+  05-verify-ship: []                  # Верификация выполняется qa-verifier
