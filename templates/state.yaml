@@ -25,7 +25,7 @@ feature:
   worktrees:
     root:
       branch: "feature/<feature-slug>"
-      path: "../.worktrees/<project-name>-<feature-slug>"
+      path: ".worktrees/<feature-slug>"
 
 # Текущее состояние пайплайна
 status: "in_progress"               # in_progress | awaiting_approval | blocked | completed | archived

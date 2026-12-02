@@ -7,7 +7,7 @@
 #
 # Опции:
 #   --base <branch>          Базовая ветка (по умолчанию: develop)
-#   --worktrees-root <dir>   Корневая папка worktrees (по умолчанию: ../.worktrees)
+#   --worktrees-root <dir>   Корневая папка worktrees (по умолчанию: из pragmata.yaml или .worktrees)
 #   --profile <profile>      Профиль запуска: full | feature | light (по умолчанию: feature)
 #   --title <title>          Человекочитаемое название фичи
 #   --workspaces <csv>       Затронутые воркспейсы, например: backend,frontend (по умолчанию: backend,frontend)
@@ -33,7 +33,7 @@ if [[ ! "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
 fi
 
 BASE_BRANCH="develop"
-WORKTREES_ROOT="../.worktrees"
+WORKTREES_ROOT=""
 PROFILE="feature"
 TITLE="$SLUG"
 WORKSPACES_CSV="backend,frontend"
@@ -58,10 +58,37 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PRAGMATA_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
+# Если --worktrees-root не передан явно — читаем worktrees_root из pragmata.yaml или используем .worktrees
+if [[ -z "$WORKTREES_ROOT" ]]; then
+  if [[ -f "${REPO_ROOT}/pragmata.yaml" ]]; then
+    cfg_wt="$(awk -F: '/^[[:space:]]*worktrees_root:/ {
+      val=$2; sub(/#.*/, "", val); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", val); print val; exit
+    }' "${REPO_ROOT}/pragmata.yaml")"
+    WORKTREES_ROOT="${cfg_wt:-.worktrees}"
+  else
+    WORKTREES_ROOT=".worktrees"
+  fi
+fi
+
 # Преобразуем WORKTREES_ROOT в абсолютный путь
-mkdir -p "${REPO_ROOT}/${WORKTREES_ROOT}"
-WORKTREES_ABS="$(cd "${REPO_ROOT}/${WORKTREES_ROOT}" && pwd)"
-MAIN_WT_PATH="${WORKTREES_ABS}/${PROJECT_NAME}-${SLUG}"
+if [[ "$WORKTREES_ROOT" = /* ]]; then
+  mkdir -p "$WORKTREES_ROOT"
+  WORKTREES_ABS="$(cd "$WORKTREES_ROOT" && pwd)"
+else
+  mkdir -p "${REPO_ROOT}/${WORKTREES_ROOT}"
+  WORKTREES_ABS="$(cd "${REPO_ROOT}/${WORKTREES_ROOT}" && pwd)"
+fi
+
+# Если worktrees внутри репозитория — проверяем, что папка добавлена в .gitignore
+if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
+  if ! git -C "$REPO_ROOT" check-ignore -q "$WORKTREES_ABS" 2>/dev/null; then
+    echo "⚠️  Внимание: '${WORKTREES_ROOT}/' находится внутри репозитория и НЕ добавлена в .gitignore!" >&2
+    echo "   Добавь '${WORKTREES_ROOT}/' в .gitignore, чтобы git не видел worktree как untracked." >&2
+  fi
+  MAIN_WT_PATH="${WORKTREES_ABS}/${SLUG}"
+else
+  MAIN_WT_PATH="${WORKTREES_ABS}/${PROJECT_NAME}-${SLUG}"
+fi
 
 if ! git -C "$REPO_ROOT" rev-parse --verify "$BASE_BRANCH" >/dev/null 2>&1; then
   echo "Ошибка: базовая ветка '$BASE_BRANCH' не найдена в $REPO_ROOT" >&2

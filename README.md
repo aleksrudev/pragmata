@@ -36,7 +36,7 @@
    git submodule add <url-to-pragmata> .pragmata
    ```
 2. **Инициализируйте OpenSpec** в целевом проекте (по документации официального OpenSpec CLI).
-3. **Создайте конфиг проекта** `pragmata.yaml` по шаблону [templates/pragmata.yaml](templates/pragmata.yaml) — укажите `topology`, `workspaces` (пути бэка/фронта, их локальные `agent_rules` и команды `lint` / `typecheck` / `test` / `security` / `build`).
+3. **Создайте конфиг проекта** `pragmata.yaml` по шаблону [templates/pragmata.yaml](templates/pragmata.yaml) — укажите `topology`, `workspaces` (пути бэка/фронта, их локальные `agent_rules` и команды `lint` / `typecheck` / `test` / `security` / `build`) и добавьте `.worktrees/` в `.gitignore` целевого проекта (чтобы фичевые worktree оставались внутри sandbox агентских IDE/CLI).
 4. **Подключите точку входа Оркестратора** в корневом `AGENTS.md` (и/или `CLAUDE.md`) по шаблону [templates/target-AGENTS.md](templates/target-AGENTS.md).
 5. **Запустите новую фичу в изолированном `git worktree`:**
    ```bash

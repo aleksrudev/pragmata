@@ -14,7 +14,9 @@ git:
   flow: "git-flow"
   base_branch: "develop"
   feature_branch_prefix: "feature/"
-  worktrees_root: "../.worktrees"    # Базовая папка для фичевых worktree
+  # Хранение worktrees внутри корня проекта (".worktrees") гарантирует работу в границах
+  # sandbox агентских IDE/CLI. Обязательно добавьте ".worktrees/" в .gitignore целевого проекта!
+  worktrees_root: ".worktrees"
 
 openspec:
   enabled: true
