@@ -3,8 +3,8 @@
 ## 1. Сводка прогонов
 | Workspace | Lint | Typecheck | Unit / Integration / E2E | Security (`commands.security`) | Build |
 | --- | --- | --- | --- | --- | --- |
-| `backend` | `PASS` | `PASS` | `PASS` | `PASS` | `N/A` |
-| `frontend` | `PASS` | `PASS` | `PASS` | `PASS` | `PASS` |
+| `backend` | `PASS` | `PASS` | `PASS` | `PASS` / `WARN (pre-existing)` | `PASS` |
+| `frontend` | `PASS` | `PASS` | `PASS` | `PASS` / `WARN (pre-existing)` | `PASS` |
 
 ## 2. Traceability Matrix (100% покрытие утверждённых `TC-*`)
 | TC ID | Уровень | Workspace | Файл / имя теста в коде | Статус (`PASS` / `FAIL`) |

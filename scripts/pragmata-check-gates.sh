@@ -267,10 +267,20 @@ case "$STAGE" in
     check_artifacts "G-05-A0" \
       "openspec/changes/${SLUG}/verification-report.md"
     VREPORT="${CHANGE_DIR}/verification-report.md"
-    if [[ -f "$VREPORT" ]] && grep -qE 'TC-[0-9]+' "$VREPORT" && ! grep -qE '\|\s*FAIL\s*\|' "$VREPORT"; then
-      record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "PASS" "все TC-* в отчёте PASS"
+    if [[ -f "$VREPORT" ]]; then
+      TM_SECTION="$(awk '
+        /^##[[:space:]]+2\.[[:space:]]+Traceability Matrix/ { in_tm=1; next }
+        in_tm && /^##[[:space:]]+/ { in_tm=0 }
+        in_tm { print }
+      ' "$VREPORT")"
+      if echo "$TM_SECTION" | grep -qE 'TC-[0-9]+' && ! echo "$TM_SECTION" | grep -qE '\|\s*`?FAIL`?\s*\|'; then
+        tc_pass_count="$(echo "$TM_SECTION" | grep -oE 'TC-[0-9]+' | sort -u | wc -l | xargs)"
+        record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "PASS" "${tc_pass_count} TC-* в Traceability Matrix, 0 FAIL"
+      else
+        record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "FAIL" "в секции '## 2. Traceability Matrix' отсутствуют TC-* или найден FAIL"
+      fi
     else
-      record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "FAIL" "отсутствуют TC-* или есть FAIL в verification-report.md"
+      record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "FAIL" "не найден ${VREPORT}"
     fi
     check_openspec_cli "G-05-A3"
     check_clean_git "G-05-A4"

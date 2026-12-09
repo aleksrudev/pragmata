@@ -46,6 +46,11 @@ workspaces:
     path: "backend"                  # Относительно корня (для separate_repo, например "../my-api")
     base_branch: "develop"           # Используется для separate_repo (иначе наследуется из git.base_branch)
     stack: "laravel-php"             # Свободная метка стека (для контекста архитектора/ревьюера)
+    runtime:
+      mode: "local"                  # local | docker
+      # Для mode: docker в параллельных worktree команды ОБЯЗАНЫ монтировать именно <workspace_root>
+      # текущего worktree (например: docker run --rm --network <net> -v <workspace_root>:/var/www/html ...),
+      # а НЕ выполнять слепой docker exec в контейнер, смонтированный на корень или соседний worktree.
     agent_rules:                     # Подгружаются ТОЛЬКО ролям, работающим с этим workspace
       - "backend/AGENTS.md"
     commands:                        # Подставляются в automated Hard Gates (04-dev, 05-verify-ship)

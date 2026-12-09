@@ -87,6 +87,7 @@ flowchart TD
    - `workspace_root` (путь к активному worktree нужного workspace — независимо от того, `single-repo`, `monorepo` это или `multi-repo`);
    - локальные правила **только этого workspace** (`workspaces.<id>.agent_rules` из `pragmata.yaml`) — правила бэка не попадают фронту и наоборот;
    - команды проверок (`workspaces.<id>.commands`) для `automated` гейтов;
+   - **изоляция окружения (Docker + параллельные worktree):** если workspace работает в Docker (`runtime.mode: docker`), команды тестов/линтеров обязаны запускаться строго против `<workspace_root>` текущего worktree (например, `docker run --rm -v <workspace_root>:...`), а не через `docker exec` в контейнер, смонтированный на корень или соседний worktree;
    - правило приоритета: **процесс и Hard Gates → Pragmata; стандарты кода, стек и тесты → локальные `agent_rules` проекта**.
 6. *(Если это повторный прогон)* Точный список проваленных гейтов, блокеров ревьюера или замечаний человека.
 
@@ -129,9 +130,8 @@ flowchart TD
    - убедиться в чистоте уборки (нет временных файлов, тестовых дампов/логов, debug-выводов и висящих фоновых процессов);
    - синхронизировать ветку со свежим `develop`;
    - выполнить `openspec archive` через `adapters/openspec.md` (и проверить, что активная папка `openspec/changes/<slug>/` перенесена в `archive/`);
-   - если у фичи задан `roadmap_ref`, обновить её статус в `docs/project/roadmap.yaml` на `completed`;
    - перевести `state.yaml` фичи в `archived` и подготовить PR-сводку;
-   - после merge PR в `develop` выполнить уборку worktree и слитой ветки через `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch`.
+   - после merge PR в `develop`/`master` выполнить `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch` (удаляет worktree, слитую ветку и автоматически переводит статус фичи в `docs/project/roadmap.yaml` на `completed` без merge-конфликтов между параллельными ветками).
 
 ---
 

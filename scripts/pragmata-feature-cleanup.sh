@@ -10,6 +10,7 @@
 #   --worktrees-root <dir>   Корневая папка worktrees (по умолчанию: из pragmata.yaml или .worktrees)
 #   --delete-branch          Удалить локальную ветку feature/<slug> (безопасно через -d, если слита)
 #   --extra-repo <id:path>   Дополнительный git-репозиторий для multi-repo (можно указывать несколько раз)
+#   --skip-roadmap           Не обновлять статус фичи в docs/project/roadmap.yaml
 #   --force                  Принудительно удалить worktree (и ветку через -D), даже при наличии правок
 
 set -euo pipefail
@@ -34,6 +35,7 @@ fi
 BASE_BRANCH="develop"
 WORKTREES_ROOT=""
 DELETE_BRANCH=false
+SKIP_ROADMAP=false
 FORCE=false
 EXTRA_REPOS=()
 
@@ -43,6 +45,7 @@ while [[ $# -gt 0 ]]; do
     --worktrees-root) WORKTREES_ROOT="$2"; shift 2 ;;
     --delete-branch) DELETE_BRANCH=true; shift 1 ;;
     --extra-repo) EXTRA_REPOS+=("$2"); shift 2 ;;
+    --skip-roadmap) SKIP_ROADMAP=true; shift 1 ;;
     --force) FORCE=true; shift 1 ;;
     *) echo "Неизвестная опция: $1" >&2; usage ;;
   esac
@@ -134,6 +137,27 @@ done
 # Если папка .worktrees пуста — аккуратно убираем её (опционально)
 if [[ -d "$WORKTREES_ABS" ]] && [[ -z "$(ls -A "$WORKTREES_ABS" 2>/dev/null)" ]]; then
   rmdir "$WORKTREES_ABS" 2>/dev/null || true
+fi
+
+# Обновляем статус фичи на completed в docs/project/roadmap.yaml (без merge-конфликтов между параллельными ветками)
+ROADMAP_FILE="${REPO_ROOT}/docs/project/roadmap.yaml"
+if [[ "$SKIP_ROADMAP" != "true" ]] && [[ -f "$ROADMAP_FILE" ]] && grep -qE "slug:[[:space:]]*\"?${SLUG}\"?([[:space:]]|$)" "$ROADMAP_FILE"; then
+  TMP_ROADMAP="$(mktemp)"
+  if awk -v slug="$SLUG" '
+    $0 ~ "slug:[[:space:]]*\"?" slug "\"?([[:space:]]|$)" { in_feat=1 }
+    in_feat && /^[[:space:]]*-[[:space:]]*id:/ { in_feat=0 }
+    in_feat && /^[[:space:]]*status:[[:space:]]*"?(planned|in_progress)"?/ {
+      sub(/status:[[:space:]]*"?(planned|in_progress)"?/, "status: \"completed\"")
+      in_feat=0
+      changed=1
+    }
+    { print }
+  ' "$ROADMAP_FILE" > "$TMP_ROADMAP"; then
+    mv "$TMP_ROADMAP" "$ROADMAP_FILE"
+    echo "==> Обновлён статус '${SLUG}' -> completed в docs/project/roadmap.yaml"
+  else
+    rm -f "$TMP_ROADMAP"
+  fi
 fi
 
 echo ""
