@@ -31,6 +31,6 @@ writes:
    - **Red:** напиши компонентные/интеграционные тесты по назначенным `TC-*` (включая состояния `loading / empty / error / validation`) и убедись, что они падают.
    - **Green:** реализуй UI строго по `ui-spec.md` и API-контрактам до зелёного прогона.
    - **Refactor:** приведи код и верстку в соответствие с `agent_rules` и требованиями a11y.
-3. Прогони команды `lint`, `typecheck`, `test`, `security`, `build` из `pragmata.yaml`.
+3. Прогони команды `lint`, `typecheck`, `test`, `security`, `build` из `pragmata.yaml`. Если у workspace задано `runtime.mode: docker` — запускай команды строго через `docker_exec_template` (с `--rm` и монтированием `{workspace_root}` текущего worktree), а не локально на хосте.
 4. **Уборка:** удали временные файлы и debug-логи, останови фоновый dev-сервер, если запускал его для проверки.
 5. Отметь выполненные задачи `[x]` в `openspec/changes/<slug>/tasks.md` и верни Оркестратору сводку.

@@ -87,7 +87,7 @@ flowchart TD
    - `workspace_root` (путь к активному worktree нужного workspace — независимо от того, `single-repo`, `monorepo` это или `multi-repo`);
    - локальные правила **только этого workspace** (`workspaces.<id>.agent_rules` из `pragmata.yaml`) — правила бэка не попадают фронту и наоборот;
    - команды проверок (`workspaces.<id>.commands`) для `automated` гейтов;
-   - **изоляция окружения (Docker + параллельные worktree):** если workspace работает в Docker (`runtime.mode: docker`), команды тестов/линтеров обязаны запускаться строго против `<workspace_root>` текущего worktree (например, `docker run --rm -v <workspace_root>:...`), а не через `docker exec` в контейнер, смонтированный на корень или соседний worktree;
+   - **изоляция окружения (Docker per worktree):** если в `pragmata.yaml` у workspace задано `runtime.mode: docker`, Оркестратор передаёт роли `runtime.docker_exec_template` и `runtime.compose_deps`. Агентам **запрещено** запускать `commands.*` локально на хосте или через `docker exec` в контейнер корня/соседнего worktree — все команды выполняются строго в `--rm` контейнере с монтированием `{workspace_root}` текущего worktree;
    - правило приоритета: **процесс и Hard Gates → Pragmata; стандарты кода, стек и тесты → локальные `agent_rules` проекта**.
 6. *(Если это повторный прогон)* Точный список проваленных гейтов, блокеров ревьюера или замечаний человека.
 

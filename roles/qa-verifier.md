@@ -28,7 +28,7 @@ writes:
 ## Рабочий протокол
 1. Сопоставь каждый `TC-*` из `test-plan.md` с реальными автотестами в кодовой базе.
 2. Если для какого-то `TC-*` не хватает integration / contract / E2E-проверки — допиши её.
-3. Прогони полный набор тестов и **обязательно запусти CLI-команду `commands.security`** из `pragmata.yaml` для всех `affected_workspaces` (запрещено подменять запуск `commands.security` функциональными auth-тестами; при предсуществующих CVE фиксируй `WARN (pre-existing)` и список пакетов с причиной/CVE в разделе рекомендаций).
+3. Прогони полный набор тестов и **обязательно запусти CLI-команду `commands.security`** из `pragmata.yaml` для всех `affected_workspaces` (запрещено подменять запуск `commands.security` функциональными auth-тестами; при предсуществующих CVE фиксируй `WARN (pre-existing)` и список пакетов с причиной/CVE в разделе рекомендаций). Если у workspace задано `runtime.mode: docker` — **запрещено** запускать проверки локально на хосте или через `docker exec` в контейнер другого worktree; используй `docker_exec_template` с `--rm` и монтированием `{workspace_root}` текущего worktree.
 4. Проверь соответствие UI-состояний и базового a11y (`ui-spec.md`, если затронут фронт).
 5. **Уборка:** останови все тестовые серверы/процессы и удали временные артефакты/логи прогона (в репозитории остаются только реальные автотесты и `verification-report.md`).
 6. Сформируй `openspec/changes/<slug>/verification-report.md` по шаблону `templates/verification-report.md` с полной **Traceability Matrix**, статусами прогонов и готовой PR-сводкой.
