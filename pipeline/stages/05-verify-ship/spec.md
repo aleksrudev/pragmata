@@ -39,7 +39,7 @@ hard_gates:
       description: "Полный прогон тестов (unit + integration + contract + E2E) успешен; прогнан commands.security (новые CVE от фичи = жёсткий FAIL; предсуществующие CVE базового стека = WARN с рекомендацией обновить библиотеки, списком и причиной для Human Gate 4)"
       check: "full_test_and_security_suite"
     - id: "G-05-A2"
-      description: "Traceability Matrix в verification-report.md подтверждает 100% покрытие утверждённых TC-* со статусом PASS"
+      description: "Traceability Matrix в verification-report.md подтверждает 100% покрытие утверждённых TC-* со строгим статусом PASS (только реально выполненные тесты; любые оговорки вроде 'verified via code' / 'requires DB' = жёсткий FAIL)"
       check: "traceability_100_percent_pass"
     - id: "G-05-A3"
       description: "После Human Gate 4 и синхронизации с base_branch успешно выполнен openspec archive (exit 0) и дерево git чистое"
@@ -114,7 +114,7 @@ transitions:
 - [ ] Полный прогон тестов и `commands.security` зелёный для всех `affected_workspaces`.
 - [ ] Человек явно утвердил приёмку (`Human Gate 4`).
 - [ ] Ветка синхронизирована с `develop`/`master`, выполнен `openspec archive` (дельты свёрнуты в `openspec/specs/`, активная папка `openspec/changes/<slug>/` перенесена в `archive/`), `state.yaml` переведён в `archived`.
-- [ ] Уборка выполнена: нет untracked-мусора, временных тестовых файлов/логов и висящих фоновых процессов (`pragmata-check-gates.sh --check-clean-git`). После merge PR выполняется `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch` (заодно переводит статус фичи в `docs/project/roadmap.yaml` на `completed` без merge-конфликтов).
+- [ ] Уборка выполнена: нет untracked-мусора, временных тестовых файлов/логов и висящих фоновых процессов (`pragmata-check-gates.sh --check-clean-git`). После merge PR выполняется `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch --commit-roadmap` (удаляет worktree и ветку, обновляет и коммитит статус `completed` в `docs/project/roadmap.yaml`).
 
 ---
 

@@ -53,9 +53,9 @@
      --has-frontend \
      --run-openspec
    ```
-7. **Уборка после merge PR в `develop`** (удаляет worktree и слитую ветку с защитой от потери незакоммиченных правок):
+7. **Уборка после merge PR в `develop`/`master`** (удаляет worktree и слитую ветку, обновляет и коммитит `roadmap.yaml`):
    ```bash
-   .pragmata/scripts/pragmata-feature-cleanup.sh my-feature --delete-branch
+   .pragmata/scripts/pragmata-feature-cleanup.sh my-feature --delete-branch --commit-roadmap
    ```
 
 ---

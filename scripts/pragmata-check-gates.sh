@@ -273,14 +273,21 @@ case "$STAGE" in
         in_tm && /^##[[:space:]]+/ { in_tm=0 }
         in_tm { print }
       ' "$VREPORT")"
-      if echo "$TM_SECTION" | grep -qE 'TC-[0-9]+' && ! echo "$TM_SECTION" | grep -qE '\|\s*`?FAIL`?\s*\|'; then
-        tc_pass_count="$(echo "$TM_SECTION" | grep -oE 'TC-[0-9]+' | sort -u | wc -l | xargs)"
-        record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "PASS" "${tc_pass_count} TC-* в Traceability Matrix, 0 FAIL"
+      if ! echo "$TM_SECTION" | grep -qE 'TC-[0-9]+'; then
+        record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md: строгий PASS для 100% TC-*" "FAIL" "в секции '## 2. Traceability Matrix' не найдены строки TC-*"
       else
-        record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "FAIL" "в секции '## 2. Traceability Matrix' отсутствуют TC-* или найден FAIL"
+        # Каждая строка с TC-* обязана заканчиваться строго ячейкой | PASS | или | `PASS` | без оговорок в скобках
+        BAD_ROWS="$(echo "$TM_SECTION" | grep -E 'TC-[0-9]+' | grep -vE '\|\s*`?PASS`?\s*\|\s*$' || true)"
+        if [[ -z "$BAD_ROWS" ]]; then
+          tc_pass_count="$(echo "$TM_SECTION" | grep -oE 'TC-[0-9]+' | sort -u | wc -l | xargs)"
+          record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md: строгий PASS для 100% TC-*" "PASS" "${tc_pass_count} TC-* в Traceability Matrix, все строго PASS (без оговорок)"
+        else
+          bad_tcs="$(echo "$BAD_ROWS" | grep -oE 'TC-[0-9]+' | tr '\n' ' ' | xargs)"
+          record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md: строгий PASS для 100% TC-*" "FAIL" "нестрогий/неуспешный статус (запрещён 'бумажный PASS' с оговорками): ${bad_tcs}"
+        fi
       fi
     else
-      record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md без FAIL" "FAIL" "не найден ${VREPORT}"
+      record_gate "G-05-A2" "automated" "Traceability Matrix в verification-report.md: строгий PASS для 100% TC-*" "FAIL" "не найден ${VREPORT}"
     fi
     check_openspec_cli "G-05-A3"
     check_clean_git "G-05-A4"

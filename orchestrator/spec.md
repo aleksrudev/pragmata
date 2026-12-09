@@ -131,7 +131,7 @@ flowchart TD
    - синхронизировать ветку со свежим `develop`;
    - выполнить `openspec archive` через `adapters/openspec.md` (и проверить, что активная папка `openspec/changes/<slug>/` перенесена в `archive/`);
    - перевести `state.yaml` фичи в `archived` и подготовить PR-сводку;
-   - после merge PR в `develop`/`master` выполнить `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch` (удаляет worktree, слитую ветку и автоматически переводит статус фичи в `docs/project/roadmap.yaml` на `completed` без merge-конфликтов между параллельными ветками).
+   - после merge PR в `develop`/`master` выполнить `.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch --commit-roadmap` (удаляет worktree и слитую ветку, переводит статус фичи в `docs/project/roadmap.yaml` на `completed` и коммитит это изменение в `base_branch` без merge-конфликтов между параллельными ветками).
 
 ---
 

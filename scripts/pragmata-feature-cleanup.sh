@@ -10,6 +10,7 @@
 #   --worktrees-root <dir>   Корневая папка worktrees (по умолчанию: из pragmata.yaml или .worktrees)
 #   --delete-branch          Удалить локальную ветку feature/<slug> (безопасно через -d, если слита)
 #   --extra-repo <id:path>   Дополнительный git-репозиторий для multi-repo (можно указывать несколько раз)
+#   --commit-roadmap         Автоматически закоммитить обновление docs/project/roadmap.yaml (только этот файл)
 #   --skip-roadmap           Не обновлять статус фичи в docs/project/roadmap.yaml
 #   --force                  Принудительно удалить worktree (и ветку через -D), даже при наличии правок
 
@@ -35,6 +36,7 @@ fi
 BASE_BRANCH="develop"
 WORKTREES_ROOT=""
 DELETE_BRANCH=false
+COMMIT_ROADMAP=false
 SKIP_ROADMAP=false
 FORCE=false
 EXTRA_REPOS=()
@@ -45,6 +47,7 @@ while [[ $# -gt 0 ]]; do
     --worktrees-root) WORKTREES_ROOT="$2"; shift 2 ;;
     --delete-branch) DELETE_BRANCH=true; shift 1 ;;
     --extra-repo) EXTRA_REPOS+=("$2"); shift 2 ;;
+    --commit-roadmap) COMMIT_ROADMAP=true; shift 1 ;;
     --skip-roadmap) SKIP_ROADMAP=true; shift 1 ;;
     --force) FORCE=true; shift 1 ;;
     *) echo "Неизвестная опция: $1" >&2; usage ;;
@@ -155,6 +158,13 @@ if [[ "$SKIP_ROADMAP" != "true" ]] && [[ -f "$ROADMAP_FILE" ]] && grep -qE "slug
   ' "$ROADMAP_FILE" > "$TMP_ROADMAP"; then
     mv "$TMP_ROADMAP" "$ROADMAP_FILE"
     echo "==> Обновлён статус '${SLUG}' -> completed в docs/project/roadmap.yaml"
+    if [[ "$COMMIT_ROADMAP" == "true" ]]; then
+      if ! git -C "$REPO_ROOT" diff --quiet -- docs/project/roadmap.yaml; then
+        git -C "$REPO_ROOT" add docs/project/roadmap.yaml
+        git -C "$REPO_ROOT" commit -m "chore(roadmap): mark ${SLUG} completed" -- docs/project/roadmap.yaml
+        echo "==> Закоммичено обновление docs/project/roadmap.yaml"
+      fi
+    fi
   else
     rm -f "$TMP_ROADMAP"
   fi
