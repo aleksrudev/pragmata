@@ -47,12 +47,12 @@ workspaces:
     base_branch: "develop"           # Используется для separate_repo (иначе наследуется из git.base_branch)
     stack: "laravel-php"             # Свободная метка стека (для контекста архитектора/ревьюера)
     runtime:
-      mode: "local"                  # local | docker
-      # Если mode: docker — агентам ЗАПРЕЩЕНО запускать commands.* локально на хосте или
-      # через слепой docker exec в контейнер корня/чужого worktree.
-      # Все команды запускаются в одноразовом (--rm) контейнере с монтированием {workspace_root} текущего worktree:
-      docker_exec_template: null     # Например: "docker run --rm --network <net> -v {workspace_root}:/var/www/html -w /var/www/html <image> sh -lc \"{cmd}\""
-      compose_deps: []               # Сервисы зависимостей (например: ["database", "redis"]), которые должны быть подняты
+      mode: "docker"                 # docker (по умолчанию) | local (только явный opt-in, если Docker нет)
+      # Fail-Closed: при mode: docker (или при наличии compose.yaml / Dockerfile в проекте)
+      # агентам СТРОГО ЗАПРЕЩЕНО запускать commands.* на хосте (даже как fallback) или делать
+      # слепой docker exec в контейнер корня/чужого worktree. При проблеме с контейнером — эскалация.
+      docker_exec_template: "docker run --rm --network <project>_default -v {workspace_root}:/var/www/html -w /var/www/html <image> sh -lc \"{cmd}\""
+      compose_deps: ["database"]     # Сервисы зависимостей, которые должны быть подняты
       # Примечание: при параллельных integration-тестах в нескольких worktree изолируйте тестовую БД (например, через env) либо запускайте DB-тесты последовательно.
     agent_rules:                     # Подгружаются ТОЛЬКО ролям, работающим с этим workspace
       - "backend/AGENTS.md"
