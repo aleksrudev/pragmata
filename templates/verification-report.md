@@ -19,6 +19,6 @@
 - **Открытые риски / заметки:** `<Нет или список>`
 
 ## 4. Готовая PR-сводка
-- **Ветка(и):** `feature/<feature-slug>` → `develop`
+- **Ветка(и):** `feature/<feature-slug>` → `<base_branch>`
 - **Что сделано:** <3–5 буллетов>
-- **OpenSpec Archive:** готов к выполнению после Human Gate 4 и синхронизации с `develop`.
+- **OpenSpec Archive:** готов к выполнению после Human Gate 4 и синхронизации с `<base_branch>`.
