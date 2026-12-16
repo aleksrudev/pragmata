@@ -42,7 +42,7 @@ hard_gates:
       description: "Traceability Matrix в verification-report.md подтверждает 100% покрытие утверждённых TC-* со строгим статусом PASS (только реально выполненные тесты; любые оговорки вроде 'verified via code' / 'requires DB' = жёсткий FAIL)"
       check: "traceability_100_percent_pass"
     - id: "G-05-A3"
-      description: "После Human Gate 4 и синхронизации с base_branch успешно выполнен openspec archive (exit 0) и дерево git чистое"
+      description: "После Human Gate 4 и синхронизации с base_branch успешно выполнен официальный openspec archive (exit 0; ручной mv запрещён) и дерево git чистое"
       check: "openspec_archive_and_clean_git"
   semantic:
     - id: "G-05-S1"

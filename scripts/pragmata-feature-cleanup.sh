@@ -91,6 +91,21 @@ cleanup_repo_worktree() {
   local label="$3"
 
   if [[ -d "$wt_path" ]]; then
+    # Останавливаем Docker Compose контейнеры этого worktree (если есть compose-файл и доступен docker)
+    if command -v docker >/dev/null 2>&1; then
+      local compose_file=""
+      for cf in compose.yaml compose.yml docker-compose.yaml docker-compose.yml docker-compose.dev.yml; do
+        if [[ -f "${wt_path}/${cf}" ]]; then
+          compose_file="${wt_path}/${cf}"
+          break
+        fi
+      done
+      if [[ -n "$compose_file" ]]; then
+        echo "==> [${label}] Останавливаю Docker-контейнеры worktree (${compose_file})"
+        (cd "$wt_path" && docker compose -f "$compose_file" down --remove-orphans >/dev/null 2>&1) || true
+      fi
+    fi
+
     local dirty
     dirty="$(git -C "$wt_path" status --porcelain 2>/dev/null || true)"
     if [[ -n "$dirty" && "$FORCE" != "true" ]]; then
