@@ -31,32 +31,17 @@
 
 ## Быстрый старт в целевом проекте
 
-1. **Подключите Pragmata как `git submodule`:**
+1. **Подключите Pragmata как `git submodule` и запустите авто-инициализацию:**
    ```bash
-   git submodule add <url-to-pragmata> .pragmata
+   git submodule add https://github.com/aleksrudev/pragmata.git .pragmata
+   .pragmata/scripts/pragmata-init.sh
    ```
-2. **Инициализируйте OpenSpec** в целевом проекте (по документации официального OpenSpec CLI).
-3. **Создайте конфиг проекта** `pragmata.yaml` по шаблону [templates/pragmata.yaml](templates/pragmata.yaml) — укажите `topology`, `workspaces` (пути бэка/фронта, их локальные `agent_rules` и команды `lint` / `typecheck` / `test` / `security` / `build`) и добавьте `.worktrees/` в `.gitignore` целевого проекта (чтобы фичевые worktree оставались внутри sandbox агентских IDE/CLI).
-4. **Подключите точку входа Оркестратора** в корневом `AGENTS.md` (и/или `CLAUDE.md`) по шаблону [templates/target-AGENTS.md](templates/target-AGENTS.md).
-5. **Запустите новую фичу в изолированном `git worktree`:**
+   Скрипт сам определит топологию (`single-repo` / `monorepo` / `multi-repo`), просканирует воркспейсы (`backend` / `frontend`), найдёт локальные `agent_rules` и команды проверок, сгенерирует `pragmata.yaml` и `AGENTS.md`, обновит `.gitignore` (`.worktrees/` и `separate_repo`), создаст `docs/project/` и запустит `openspec init`.
+2. **Проверьте `pragmata.yaml`** (при использовании Docker — сверьте имена образов и сети в `runtime.docker_exec_template`) и закоммитьте базу:
    ```bash
-   .pragmata/scripts/pragmata-feature-init.sh my-feature \
-     --base develop \
-     --workspaces backend,frontend
+   git add . && git commit -m "chore: bootstrap project with Pragmata"
    ```
-   *(Для `multi-repo` добавьте `--extra-repo backend:../my-api --extra-repo frontend:../my-web`.)*
-6. **Проверка жёстких гейтов** (запускается Оркестратором или вручную):
-   ```bash
-   .pragmata/scripts/pragmata-check-gates.sh \
-     --stage 03-spec-design \
-     --slug my-feature \
-     --has-frontend \
-     --run-openspec
-   ```
-7. **Уборка после merge PR в `develop`/`master`** (удаляет worktree и слитую ветку, обновляет и коммитит `roadmap.yaml`):
-   ```bash
-   .pragmata/scripts/pragmata-feature-cleanup.sh my-feature --delete-branch --commit-roadmap
-   ```
+3. **Просто опишите продукт или задачу обычным языком** в новой сессии Antigravity / Claude Code / Codex — Оркестратор Pragmata сам определит профиль (`full` / `feature` / `light`), создаст изолированный `git worktree` (через `.pragmata/scripts/pragmata-feature-init.sh`), прогонит роли, ревьюеров, гейты и уберёт за собой после merge (`.pragmata/scripts/pragmata-feature-cleanup.sh <slug> --delete-branch --commit-roadmap`).
 
 ---
 
