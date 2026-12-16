@@ -31,6 +31,6 @@ writes:
    - **Red:** напиши компонентные/интеграционные тесты по назначенным `TC-*` (включая состояния `loading / empty / error / validation`) и убедись, что они падают.
    - **Green:** реализуй UI строго по `ui-spec.md` и API-контрактам до зелёного прогона.
    - **Refactor:** приведи код и верстку в соответствие с `agent_rules` и требованиями a11y.
-3. Прогони команды `lint`, `typecheck`, `test`, `security`, `build` из `pragmata.yaml`. **Правило Docker (Fail-Closed):** если у workspace задано `runtime.mode: docker` (или в проекте есть Docker-окружение без явного `runtime.mode: local`) — хостовый запуск **строго запрещён даже как fallback**; запускай команды только через `docker_exec_template` (`--rm`, монтирование `{workspace_root}`), а при ошибке контейнера эскалируй Оркестратору.
+3. Прогони команды `lint`, `typecheck`, `test`, `security`, `build` из `pragmata.yaml`. **Правило Docker (Fail-Closed):** если у workspace задано `runtime.mode: docker` (или в проекте есть Docker-окружение без явного `runtime.mode: local`) — если образ ещё не собран, сначала выполни `runtime.bootstrap_cmd` в директории workspace; хостовый запуск **строго запрещён даже как fallback**; запускай команды только через `docker_exec_template` (`--rm`, монтирование `{workspace_root}`), а при недоступности Docker daemon или ошибке сборки эскалируй Оркестратору.
 4. **Уборка:** удали временные файлы и debug-логи, останови фоновый dev-сервер, если запускал его для проверки.
 5. Отметь выполненные задачи `[x]` в `openspec/changes/<slug>/tasks.md` и верни Оркестратору сводку.

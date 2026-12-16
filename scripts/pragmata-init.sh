@@ -87,14 +87,39 @@ detect_workspace_info() {
   local build="null"
   local design_system=""
   local runtime_mode="local"
+  local bootstrap_cmd="null"
   local docker_tpl="null"
   local compose_deps="[]"
+  local compose_file=""
+  local compose_svc=""
+  local has_db=false
 
-  # Определяем Docker
-  if [[ -f "${dir}/compose.yaml" || -f "${dir}/docker-compose.yml" || -f "${dir}/docker-compose.dev.yml" || -f "${dir}/Dockerfile" ]]; then
+  # Определяем реальный compose-файл и имя сервиса (без угадывания имён образов!)
+  for cf in "compose.yaml" "docker-compose.dev.yml" "docker-compose.yml"; do
+    if [[ -f "${dir}/${cf}" ]]; then
+      compose_file="$cf"
+      break
+    fi
+  done
+
+  if [[ -n "$compose_file" || -f "${dir}/Dockerfile" ]]; then
     runtime_mode="docker"
-    if [[ -f "${dir}/compose.yaml" ]] && grep -qE '^[[:space:]]+database:' "${dir}/compose.yaml"; then
-      compose_deps='["database"]'
+    if [[ -n "$compose_file" ]]; then
+      if grep -qE '^[[:space:]]+database:' "${dir}/${compose_file}"; then
+        compose_deps='["database"]'
+        has_db=true
+      fi
+      # Берём первый подходящий app/php/web сервис из services:
+      compose_svc="$(awk '
+        /^services:/ { in_s=1; next }
+        in_s && /^[a-zA-Z0-9_-]+:/ { in_s=0 }
+        in_s && /^  [a-zA-Z0-9_-]+:[[:space:]]*$/ {
+          s=$0; sub(/^[[:space:]]+/, "", s); sub(/:.*/, "", s)
+          if (s ~ /^(php|app|web|backend|frontend|api)$/) { print s; exit }
+          if (first == "") first = s
+        }
+        END { if (first != "") print first }
+      ' "${dir}/${compose_file}" | head -n 1)"
     fi
   fi
 
@@ -116,10 +141,13 @@ detect_workspace_info() {
     fi
     security='"composer audit"'
     [[ -f "${dir}/bin/architecture" ]] && build='"php bin/architecture"'
-    if [[ "$runtime_mode" == "docker" ]]; then
-      local img_slug
-      img_slug="$(echo "$PROJECT_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')"
-      docker_tpl="\"docker run --rm --network ${img_slug}_default -v {workspace_root}:/var/www/html -w /var/www/html ${img_slug}-php sh -lc \\\"{cmd}\\\"\""
+    if [[ "$runtime_mode" == "docker" && -n "$compose_file" && -n "$compose_svc" ]]; then
+      if [[ "$has_db" == "true" ]]; then
+        bootstrap_cmd="\"docker compose -f ${compose_file} build ${compose_svc} && docker compose -f ${compose_file} up -d database\""
+      else
+        bootstrap_cmd="\"docker compose -f ${compose_file} build ${compose_svc}\""
+      fi
+      docker_tpl="\"docker compose -f ${compose_file} run --rm --no-deps -v {workspace_root}:/var/www/html -w /var/www/html ${compose_svc} sh -lc \\\"{cmd}\\\"\""
     fi
   elif [[ -f "${dir}/package.json" ]]; then
     if grep -qE '"(react|vue|svelte|next|nuxt|vite)"' "${dir}/package.json"; then
@@ -153,10 +181,9 @@ detect_workspace_info() {
       security='"npm audit --audit-level=high"'
     fi
     grep -q '"build"' "${dir}/package.json" && build="\"${pm} build\""
-    if [[ "$runtime_mode" == "docker" ]]; then
-      local img_slug
-      img_slug="$(echo "$PROJECT_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')"
-      docker_tpl="\"docker run --rm -v {workspace_root}:/app -w /app ${img_slug}-front sh -lc \\\"{cmd}\\\"\""
+    if [[ "$runtime_mode" == "docker" && -n "$compose_file" && -n "$compose_svc" ]]; then
+      bootstrap_cmd="\"docker compose -f ${compose_file} build ${compose_svc}\""
+      docker_tpl="\"docker compose -f ${compose_file} run --rm --no-deps -v {workspace_root}:/app -w /app ${compose_svc} sh -lc \\\"{cmd}\\\"\""
     fi
   elif [[ -f "${dir}/pyproject.toml" || -f "${dir}/requirements.txt" ]]; then
     kind="backend"
@@ -168,9 +195,9 @@ detect_workspace_info() {
     test_cmd='"go test ./..."'
   fi
 
-  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
+  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
     "$kind" "$stack" "$lint" "$typecheck" "$test_cmd" "$security" "$build" \
-    "$design_system" "$runtime_mode" "$docker_tpl" "$compose_deps"
+    "$design_system" "$runtime_mode" "$bootstrap_cmd" "$docker_tpl" "$compose_deps"
 }
 
 # Сканируем потенциальные воркспейсы
@@ -302,7 +329,7 @@ EOF
         abs_dir="${REPO_ROOT}/${rel}"
       fi
 
-      IFS='|' read -r kind stack lint typecheck test_cmd security build design_system runtime_mode docker_tpl compose_deps \
+      IFS='|' read -r kind stack lint typecheck test_cmd security build design_system runtime_mode bootstrap_cmd docker_tpl compose_deps \
         <<< "$(detect_workspace_info "$abs_dir" "$rel")"
 
       # Подбираем красивое имя воркспейса (backend / frontend / имя папки)
@@ -338,6 +365,7 @@ EOF
       cat <<EOF
     runtime:
       mode: "${runtime_mode}"
+      bootstrap_cmd: ${bootstrap_cmd}
       docker_exec_template: ${docker_tpl}
       compose_deps: ${compose_deps}
 EOF

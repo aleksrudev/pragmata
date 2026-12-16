@@ -79,6 +79,7 @@ flowchart TD
 
 ### Фаза 2. Проверка предусловий и авто-инициализация (`Verify Preconditions`)
 - **Авто-инициализация фичевого worktree:** если начинается новая фича/доработка, а `feature/<slug>` worktree и `openspec/changes/<slug>/state.yaml` ещё не созданы — Оркестратор **сам** подбирает `slug` и запускает `.pragmata/scripts/pragmata-feature-init.sh` (с `base_branch` и `affected_workspaces` из `pragmata.yaml`), не перекладывая это на пользователя.
+- **Авто-бутстрап Docker-окружения (перед `04-dev` и `05-verify-ship`):** если у затронутого workspace в `pragmata.yaml` задано `runtime.mode: docker` и задана команда `runtime.bootstrap_cmd` (или присутствует `compose.yaml` / `docker-compose*.yml`), Оркестратор **сам** проверяет готовность образа/зависимостей и при необходимости выполняет `runtime.bootstrap_cmd` в директории `workspaces.<id>.path` (собирает образы и поднимает `compose_deps`). Эскалация человеку происходит **только если** Docker daemon недоступен или сборка реально упала (откат на хост по-прежнему запрещён).
 - Все файлы из `inputs.required` текущего этапа существуют на диске.
 - Для фичевого контура: работа ведётся строго внутри `feature/<slug>` worktree, и в `openspec/changes/<slug>/` инициализирована папка изменения.
 - Если предусловие не выполнено → переход в `blocked`, сообщение человеку с точной причиной.
@@ -93,7 +94,7 @@ flowchart TD
    - `workspace_root` (путь к активному worktree нужного workspace — независимо от того, `single-repo`, `monorepo` это или `multi-repo`);
    - локальные правила **только этого workspace** (`workspaces.<id>.agent_rules` из `pragmata.yaml`) — правила бэка не попадают фронту и наоборот;
    - команды проверок (`workspaces.<id>.commands`) для `automated` гейтов;
-   - **изоляция окружения (Docker per worktree, Fail-Closed):** если у workspace задано `runtime.mode: docker` ИЛИ `runtime.mode` не указан явно как `local`, но в репозитории есть `compose.yaml` / `docker-compose.yml` / `Dockerfile` — Оркестратор передаёт роли `runtime.docker_exec_template` и `runtime.compose_deps`. Хостовые запуски `commands.*` (включая «тихий fallback» на хост при ошибке Docker) и слепой `docker exec` в контейнер корня/соседнего worktree **строго запрещены**; при недоступности контейнера или отсутствии `docker_exec_template` агент обязан остановиться и эскалировать человеку;
+   - **изоляция окружения (Docker per worktree, Fail-Closed):** если у workspace задано `runtime.mode: docker` ИЛИ `runtime.mode` не указан явно как `local`, но в репозитории есть `compose.yaml` / `docker-compose.yml` / `Dockerfile` — Оркестратор передаёт роли `runtime.bootstrap_cmd`, `runtime.docker_exec_template` и `runtime.compose_deps`. Если образ/зависимости ещё не собраны — сначала выполняется `runtime.bootstrap_cmd`. Хостовые запуски `commands.*` (включая «тихий fallback» на хост при ошибке Docker) и слепой `docker exec` в контейнер корня/соседнего worktree **строго запрещены**; при недоступности Docker daemon или падении сборки агент обязан остановиться и эскалировать человеку;
    - правило приоритета: **процесс и Hard Gates → Pragmata; стандарты кода, стек и тесты → локальные `agent_rules` проекта**.
 6. *(Если это повторный прогон)* Точный список проваленных гейтов, блокеров ревьюера или замечаний человека.
 
