@@ -22,6 +22,8 @@ inputs:
     - "docs/project/legacy-notes.md"  # Материалы по существующей системе (для brownfield)
 outputs:
   artifacts:
+    - path: "docs/project/discovery-qa.md"
+      mode: "create"                  # Протокол обязательного Discovery-интервью (вопросы, противоречия, ответы человека)
     - path: "docs/project/discovery.md"
       template: "templates/discovery.md"
       mode: "create"
@@ -35,11 +37,11 @@ hard_gates:
   on_fail: "block"
   automated:
     - id: "G-01-A1"
-      description: "Все обязательные файлы (discovery.md, as-is-to-be.md, business-processes.md) существуют, не пустые и без TBD/TODO"
+      description: "Все обязательные файлы (discovery-qa.md, discovery.md, as-is-to-be.md, business-processes.md) существуют, не пустые и без TBD/TODO"
       check: "artifacts_exist_and_complete"
   semantic:
     - id: "G-01-S1"
-      description: "Независимый discovery-ba-reviewer в чистом контексте не выявил ни одного blocker (нет противоречий в правилах, размытого scope или незакрытых разрывов AS-IS → TO-BE)"
+      description: "Независимый discovery-ba-reviewer в чистом контексте не выявил ни одного blocker (ответы из discovery-qa.md учтены, нет скрытых допущений, противоречий в правилах, размытого scope или незакрытых разрывов AS-IS → TO-BE)"
   human:
     required: true
     approval_focus:
@@ -80,10 +82,14 @@ transitions:
 ## 3. Процедура выполнения
 
 1. Оркестратор проверяет наличие исходного брифа/идеи и `pragmata.yaml`.
-2. Запускает `product-discovery`: при наличии критических пробелов роль формулирует до 3–5 уточняющих вопросов человеку через Оркестратор, затем создаёт `discovery.md` и `as-is-to-be.md`.
-3. Запускает `business-analyst`: на базе `discovery.md` и `as-is-to-be.md` описывает бизнес-процессы, роли/акторы, бизнес-правила и ключевые User Journeys в `business-processes.md`.
-4. Оркестратор прогоняет `G-01-A1` и запускает независимого `discovery-ba-reviewer` (`G-01-S1`).
-5. При `PASS` всех автоматических и семантических гейтов Оркестратор выносит резюме и **Gate Report** на **Human Gate 1**.
+2. **Обязательный Discovery Interview Gate (`product-discovery`, режим `interview`):**
+   - Оркестратор запускает `product-discovery` в режиме `interview` (писать `discovery.md` и `as-is-to-be.md` на этом шаге **запрещено**).
+   - Роль разбирает запрос по 6 осям, находит пробелы и противоречия и возвращает 4–7 острых вопросов с вариантами по умолчанию.
+   - Оркестратор **останавливается** и проводит с человеком 1–2 коротких раунда интервью, пока не сняты ключевые противоречия. *(Пропускается только если человек явно написал «без вопросов, реши сам» или передал готовый детальный PRD — тогда это фиксируется в `discovery-qa.md`.)*
+3. **Синтез (`product-discovery`, режим `synthesize`):** на базе брифа и ответов человека создаёт `discovery-qa.md`, `discovery.md` и `as-is-to-be.md`.
+4. **Бизнес-анализ (`business-analyst`):** на базе `discovery-qa.md`, `discovery.md` и `as-is-to-be.md` описывает бизнес-процессы, роли/акторы, бизнес-правила и ключевые User Journeys в `business-processes.md`.
+5. Оркестратор прогоняет `G-01-A1` и запускает независимого `discovery-ba-reviewer` (`G-01-S1`).
+6. При `PASS` всех автоматических и семантических гейтов Оркестратор выносит резюме и **Gate Report** на **Human Gate 1**.
 
 ---
 

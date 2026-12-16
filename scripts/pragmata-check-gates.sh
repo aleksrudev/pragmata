@@ -210,6 +210,7 @@ check_clean_git() {
 case "$STAGE" in
   01-discovery)
     check_artifacts "G-01-A1" \
+      "docs/project/discovery-qa.md" \
       "docs/project/discovery.md" \
       "docs/project/as-is-to-be.md" \
       "docs/project/business-processes.md"
