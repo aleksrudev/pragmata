@@ -37,19 +37,30 @@ done
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PRAGMATA_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-if ! REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-  echo "Ошибка: запусти скрипт внутри git-репозитория целевого проекта (сначала выполни 'git init -b main')." >&2
-  exit 1
+# Поддерживаем 2 режима:
+#   1) целевой проект — git-репозиторий (single-repo / monorepo / multi-repo с control-repo)
+#   2) целевой проект — обычная папка-оболочка без .git, содержащая отдельные git-репозитории (workspace-folder multi-repo)
+IS_ROOT_GIT=false
+if REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" && [[ "$REPO_ROOT" != "$PRAGMATA_ROOT" ]]; then
+  IS_ROOT_GIT=true
+else
+  REPO_ROOT="$(pwd)"
+  if [[ "$REPO_ROOT" == "$PRAGMATA_ROOT" ]]; then
+    echo "Ошибка: запусти pragmata-init.sh из корня целевого проекта, а не изнутри папки Pragmata." >&2
+    exit 1
+  fi
 fi
 
-if [[ "$REPO_ROOT" == "$PRAGMATA_ROOT" ]]; then
-  echo "Ошибка: pragmata-init.sh предназначен для запуска из целевого проекта, а не внутри самого репозитория Pragmata." >&2
-  exit 1
-fi
+PRAGMATA_REL="${PRAGMATA_ROOT#${REPO_ROOT}/}"
+[[ "$PRAGMATA_REL" == "$PRAGMATA_ROOT" ]] && PRAGMATA_REL=".pragmata"
 
 PROJECT_NAME="${PROJECT_NAME:-$(basename "$REPO_ROOT")}"
 if [[ -z "$BASE_BRANCH" ]]; then
-  BASE_BRANCH="$(git -C "$REPO_ROOT" symbolic-ref --short HEAD 2>/dev/null || echo "main")"
+  if [[ "$IS_ROOT_GIT" == "true" ]]; then
+    BASE_BRANCH="$(git -C "$REPO_ROOT" symbolic-ref --short HEAD 2>/dev/null || echo "main")"
+  else
+    BASE_BRANCH="main"
+  fi
 fi
 
 # Безопасное добавление строки в .gitignore
@@ -201,17 +212,19 @@ elif [[ ${#WS_ENTRIES[@]} -gt 1 ]] || [[ "$HAS_SUBDIR_WS" == "true" ]]; then
   TOPOLOGY="monorepo"
 fi
 
-# 1. Обновляем .gitignore
-ensure_gitignore_line ".DS_Store"
-ensure_gitignore_line "*.code-workspace"
-ensure_gitignore_line ".worktrees/"
-for entry in "${WS_ENTRIES[@]:-}"; do
-  [[ -z "$entry" ]] && continue
-  IFS='|' read -r rel git_mode _ <<< "$entry"
-  if [[ "$git_mode" == "separate_repo" && "$rel" != "." ]]; then
-    ensure_gitignore_line "${rel}/"
-  fi
-done
+# 1. Обновляем .gitignore (только если корень сам является git-репозиторием)
+if [[ "$IS_ROOT_GIT" == "true" ]]; then
+  ensure_gitignore_line ".DS_Store"
+  ensure_gitignore_line "*.code-workspace"
+  ensure_gitignore_line ".worktrees/"
+  for entry in "${WS_ENTRIES[@]:-}"; do
+    [[ -z "$entry" ]] && continue
+    IFS='|' read -r rel git_mode _ <<< "$entry"
+    if [[ "$git_mode" == "separate_repo" && "$rel" != "." ]]; then
+      ensure_gitignore_line "${rel}/"
+    fi
+  done
+fi
 
 # 2. Создаём docs/project/
 mkdir -p "${REPO_ROOT}/docs/project"
@@ -229,13 +242,15 @@ if [[ "$SKIP_OPENSPEC" != "true" ]]; then
   fi
 fi
 
-# 4. Создаём AGENTS.md из шаблона
+# 4. Создаём AGENTS.md из шаблона (подставляя реальный путь к Pragmata: .pragmata или pragmata)
 AGENTS_TARGET="${REPO_ROOT}/AGENTS.md"
 if [[ -f "$AGENTS_TARGET" && "$FORCE" != "true" ]]; then
   echo "==> AGENTS.md уже существует, пропускаю (используй --force для перезаписи)."
 else
-  sed "s|<Название целевого проекта>|${PROJECT_NAME}|g" "${PRAGMATA_ROOT}/templates/target-AGENTS.md" > "$AGENTS_TARGET"
-  echo "==> Создан ${AGENTS_TARGET}"
+  sed -e "s|<Название целевого проекта>|${PROJECT_NAME}|g" \
+      -e "s|\.pragmata|${PRAGMATA_REL}|g" \
+      "${PRAGMATA_ROOT}/templates/target-AGENTS.md" > "$AGENTS_TARGET"
+  echo "==> Создан ${AGENTS_TARGET} (Pragmata: ${PRAGMATA_REL}/)"
 fi
 
 # 5. Генерируем pragmata.yaml

@@ -54,7 +54,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PRAGMATA_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+IS_ROOT_GIT=false
+if REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" && [[ "$REPO_ROOT" != "$PRAGMATA_ROOT" ]]; then
+  IS_ROOT_GIT=true
+else
+  REPO_ROOT="$(pwd)"
+fi
+
 PROJECT_NAME="$(basename "$REPO_ROOT")"
 BRANCH="feature/${SLUG}"
 
@@ -118,13 +127,15 @@ cleanup_repo_worktree() {
   fi
 }
 
-# Основной репозиторий
-if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
-  MAIN_WT_PATH="${WORKTREES_ABS}/${SLUG}"
-else
-  MAIN_WT_PATH="${WORKTREES_ABS}/${PROJECT_NAME}-${SLUG}"
+# Основной репозиторий (только если корень сам является git-репозиторием)
+if [[ "$IS_ROOT_GIT" == "true" ]]; then
+  if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
+    MAIN_WT_PATH="${WORKTREES_ABS}/${SLUG}"
+  else
+    MAIN_WT_PATH="${WORKTREES_ABS}/${PROJECT_NAME}-${SLUG}"
+  fi
+  cleanup_repo_worktree "$REPO_ROOT" "$MAIN_WT_PATH" "root"
 fi
-cleanup_repo_worktree "$REPO_ROOT" "$MAIN_WT_PATH" "root"
 
 # Авто-чтение separate_repo воркспейсов из pragmata.yaml
 PRAGMATA_CFG="${REPO_ROOT}/pragmata.yaml"
@@ -206,7 +217,7 @@ if [[ "$SKIP_ROADMAP" != "true" ]] && [[ -f "$ROADMAP_FILE" ]] && grep -qE "slug
   ' "$ROADMAP_FILE" > "$TMP_ROADMAP"; then
     mv "$TMP_ROADMAP" "$ROADMAP_FILE"
     echo "==> Обновлён статус '${SLUG}' -> completed в docs/project/roadmap.yaml"
-    if [[ "$COMMIT_ROADMAP" == "true" ]]; then
+    if [[ "$COMMIT_ROADMAP" == "true" && "$IS_ROOT_GIT" == "true" ]]; then
       if ! git -C "$REPO_ROOT" diff --quiet -- docs/project/roadmap.yaml; then
         git -C "$REPO_ROOT" add docs/project/roadmap.yaml
         git -C "$REPO_ROOT" commit -m "chore(roadmap): mark ${SLUG} completed" -- docs/project/roadmap.yaml

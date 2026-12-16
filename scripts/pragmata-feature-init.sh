@@ -51,12 +51,19 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-PROJECT_NAME="$(basename "$REPO_ROOT")"
-BRANCH="feature/${SLUG}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PRAGMATA_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+IS_ROOT_GIT=false
+if REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" && [[ "$REPO_ROOT" != "$PRAGMATA_ROOT" ]]; then
+  IS_ROOT_GIT=true
+else
+  REPO_ROOT="$(pwd)"
+fi
+
+PROJECT_NAME="$(basename "$REPO_ROOT")"
+BRANCH="feature/${SLUG}"
 
 # Читаем значения по умолчанию из pragmata.yaml, если не переданы явно
 PRAGMATA_CFG="${REPO_ROOT}/pragmata.yaml"
@@ -155,9 +162,9 @@ else
   WORKTREES_ABS="$(cd "${REPO_ROOT}/${WORKTREES_ROOT}" && pwd)"
 fi
 
-# Если worktrees внутри репозитория — проверяем, что папка добавлена в .gitignore
+# Если worktrees внутри корня git-репозитория — проверяем .gitignore
 if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
-  if ! git -C "$REPO_ROOT" check-ignore -q "$WORKTREES_ABS" 2>/dev/null; then
+  if [[ "$IS_ROOT_GIT" == "true" ]] && ! git -C "$REPO_ROOT" check-ignore -q "$WORKTREES_ABS" 2>/dev/null; then
     echo "⚠️  Внимание: '${WORKTREES_ROOT}/' находится внутри репозитория и НЕ добавлена в .gitignore!" >&2
     echo "   Добавь '${WORKTREES_ROOT}/' в .gitignore, чтобы git не видел worktree как untracked." >&2
   fi
@@ -166,26 +173,34 @@ else
   MAIN_WT_PATH="${WORKTREES_ABS}/${PROJECT_NAME}-${SLUG}"
 fi
 
-if ! git -C "$REPO_ROOT" rev-parse --verify "$BASE_BRANCH" >/dev/null 2>&1; then
-  echo "Ошибка: базовая ветка '$BASE_BRANCH' не найдена в $REPO_ROOT" >&2
-  exit 1
-fi
+WORKTREES_YAML=""
+if [[ "$IS_ROOT_GIT" == "true" ]]; then
+  if ! git -C "$REPO_ROOT" rev-parse --verify "$BASE_BRANCH" >/dev/null 2>&1; then
+    echo "Ошибка: базовая ветка '$BASE_BRANCH' не найдена в $REPO_ROOT" >&2
+    exit 1
+  fi
 
-echo "==> Создаю worktree для основного репозитория: ${MAIN_WT_PATH} (ветка ${BRANCH} от ${BASE_BRANCH})"
-if git -C "$REPO_ROOT" rev-parse --verify "$BRANCH" >/dev/null 2>&1; then
-  git -C "$REPO_ROOT" worktree add "$MAIN_WT_PATH" "$BRANCH"
+  echo "==> Создаю worktree для основного репозитория: ${MAIN_WT_PATH} (ветка ${BRANCH} от ${BASE_BRANCH})"
+  if git -C "$REPO_ROOT" rev-parse --verify "$BRANCH" >/dev/null 2>&1; then
+    git -C "$REPO_ROOT" worktree add "$MAIN_WT_PATH" "$BRANCH"
+  else
+    git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$MAIN_WT_PATH" "$BASE_BRANCH"
+  fi
+
+  # Инициализация сабмодулей внутри нового worktree
+  if [[ -f "${MAIN_WT_PATH}/.gitmodules" ]]; then
+    echo "==> Инициализирую git submodules в ${MAIN_WT_PATH}"
+    git -C "$MAIN_WT_PATH" submodule update --init --recursive
+  fi
+
+  WORKTREES_YAML="    root:\n      branch: \"${BRANCH}\"\n      path: \"${MAIN_WT_PATH}\""
+  CHANGE_BASE_DIR="${MAIN_WT_PATH}"
 else
-  git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$MAIN_WT_PATH" "$BASE_BRANCH"
-fi
-
-# Инициализация сабмодулей внутри нового worktree
-if [[ -f "${MAIN_WT_PATH}/.gitmodules" ]]; then
-  echo "==> Инициализирую git submodules в ${MAIN_WT_PATH}"
-  git -C "$MAIN_WT_PATH" submodule update --init --recursive
+  echo "==> Корень '${REPO_ROOT}' не является git-репозиторием (режим workspace-folder multi-repo): worktrees создаются только в separate_repo воркспейсах."
+  CHANGE_BASE_DIR="${REPO_ROOT}"
 fi
 
 # Создание worktrees для дополнительных репозиториев (multi-repo: авто из pragmata.yaml + --extra-repo)
-WORKTREES_YAML="    root:\n      branch: \"${BRANCH}\"\n      path: \"${MAIN_WT_PATH}\""
 for entry in "${EXTRA_REPOS[@]:-}"; do
   [[ -z "$entry" ]] && continue
   IFS=':' read -r ws_id ws_repo ws_base <<< "$entry"
@@ -213,11 +228,15 @@ for entry in "${EXTRA_REPOS[@]:-}"; do
   else
     git -C "$ws_repo_abs" worktree add -b "$BRANCH" "$ws_wt_path" "$ws_base"
   fi
-  WORKTREES_YAML="${WORKTREES_YAML}\n    ${ws_id}:\n      branch: \"${BRANCH}\"\n      path: \"${ws_wt_path}\""
+  if [[ -n "$WORKTREES_YAML" ]]; then
+    WORKTREES_YAML="${WORKTREES_YAML}\n    ${ws_id}:\n      branch: \"${BRANCH}\"\n      path: \"${ws_wt_path}\""
+  else
+    WORKTREES_YAML="    ${ws_id}:\n      branch: \"${BRANCH}\"\n      path: \"${ws_wt_path}\""
+  fi
 done
 
 # Инициализация папки OpenSpec change и state.yaml
-CHANGE_DIR="${MAIN_WT_PATH}/openspec/changes/${SLUG}"
+CHANGE_DIR="${CHANGE_BASE_DIR}/openspec/changes/${SLUG}"
 mkdir -p "${CHANGE_DIR}/specs"
 
 # Форматируем массив affected_workspaces для YAML
@@ -332,14 +351,14 @@ history:
     event: "feature_initialized"
     stage: "03-spec-design"
     actor: "pragmata-feature-init"
-    note: "Создан worktree (${MAIN_WT_PATH}) и инициализирован openspec/changes/${SLUG}"
+    note: "Инициализированы worktrees и openspec/changes/${SLUG} (база: ${CHANGE_BASE_DIR})"
 EOF
   echo "==> Создан ${STATE_FILE}"
 fi
 
 echo ""
 echo "Готово! Фича '${SLUG}' инициализирована:"
-echo "  Worktree: ${MAIN_WT_PATH}"
+echo "  Change:   ${CHANGE_DIR}"
 echo "  Ветка:    ${BRANCH}"
 echo "  State:    ${STATE_FILE}"
-echo "  Дальше:   перейди в worktree и запусти Оркестратор Pragmata (фаза 03-spec-design)."
+echo "  Дальше:   запусти Оркестратор Pragmata (фаза 03-spec-design)."
