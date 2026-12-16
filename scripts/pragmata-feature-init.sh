@@ -6,12 +6,12 @@
 #   .pragmata/scripts/pragmata-feature-init.sh <feature-slug> [опции]
 #
 # Опции:
-#   --base <branch>          Базовая ветка (по умолчанию: develop)
+#   --base <branch>          Базовая ветка (по умолчанию: из pragmata.yaml или develop)
 #   --worktrees-root <dir>   Корневая папка worktrees (по умолчанию: из pragmata.yaml или .worktrees)
 #   --profile <profile>      Профиль запуска: full | feature | light (по умолчанию: feature)
 #   --title <title>          Человекочитаемое название фичи
-#   --workspaces <csv>       Затронутые воркспейсы, например: backend,frontend (по умолчанию: backend,frontend)
-#   --extra-repo <id:path>   Дополнительный git-репозиторий для multi-repo (можно указывать несколько раз)
+#   --workspaces <csv>       Затронутые воркспейсы (по умолчанию: все из pragmata.yaml или backend,frontend)
+#   --extra-repo <id:path>   Дополнительный git-репозиторий для multi-repo (дополняет авто-чтение separate_repo из pragmata.yaml)
 
 set -euo pipefail
 
@@ -32,11 +32,11 @@ if [[ ! "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
   exit 1
 fi
 
-BASE_BRANCH="develop"
+BASE_BRANCH=""
 WORKTREES_ROOT=""
 PROFILE="feature"
 TITLE="$SLUG"
-WORKSPACES_CSV="backend,frontend"
+WORKSPACES_CSV=""
 EXTRA_REPOS=()
 
 while [[ $# -gt 0 ]]; do
@@ -58,16 +58,92 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PRAGMATA_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
-# Если --worktrees-root не передан явно — читаем worktrees_root из pragmata.yaml или используем .worktrees
+# Читаем значения по умолчанию из pragmata.yaml, если не переданы явно
+PRAGMATA_CFG="${REPO_ROOT}/pragmata.yaml"
+
+if [[ -z "$BASE_BRANCH" ]]; then
+  if [[ -f "$PRAGMATA_CFG" ]]; then
+    cfg_base="$(awk '
+      /^git:/ { in_git=1; next }
+      in_git && /^[a-zA-Z0-9_-]+:/ { in_git=0 }
+      in_git && /^[[:space:]]+base_branch:/ {
+        sub(/^[^:]*:[[:space:]]*/, ""); sub(/#.*/, ""); gsub(/^[[:space:]"]+|[[:space:]"]+$/, ""); print; exit
+      }
+    ' "$PRAGMATA_CFG")"
+    BASE_BRANCH="${cfg_base:-develop}"
+  else
+    BASE_BRANCH="develop"
+  fi
+fi
+
 if [[ -z "$WORKTREES_ROOT" ]]; then
-  if [[ -f "${REPO_ROOT}/pragmata.yaml" ]]; then
+  if [[ -f "$PRAGMATA_CFG" ]]; then
     cfg_wt="$(awk -F: '/^[[:space:]]*worktrees_root:/ {
       val=$2; sub(/#.*/, "", val); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", val); print val; exit
-    }' "${REPO_ROOT}/pragmata.yaml")"
+    }' "$PRAGMATA_CFG")"
     WORKTREES_ROOT="${cfg_wt:-.worktrees}"
   else
     WORKTREES_ROOT=".worktrees"
   fi
+fi
+
+if [[ -z "$WORKSPACES_CSV" ]]; then
+  if [[ -f "$PRAGMATA_CFG" ]]; then
+    cfg_ws="$(awk '
+      /^workspaces:/ { in_ws=1; next }
+      in_ws && /^[a-zA-Z0-9_-]+:/ { in_ws=0 }
+      in_ws && /^  [a-zA-Z0-9_-]+:[[:space:]]*$/ {
+        sub(/^[[:space:]]+/, ""); sub(/:.*/, "");
+        out = (out == "" ? $0 : out "," $0)
+      }
+      END { print out }
+    ' "$PRAGMATA_CFG")"
+    WORKSPACES_CSV="${cfg_ws:-backend,frontend}"
+  else
+    WORKSPACES_CSV="backend,frontend"
+  fi
+fi
+
+# Авто-чтение separate_repo воркспейсов из pragmata.yaml (только тех, что входят в WORKSPACES_CSV)
+if [[ -f "$PRAGMATA_CFG" ]]; then
+  while IFS='|' read -r ws_id ws_path ws_base; do
+    [[ -z "$ws_id" || -z "$ws_path" ]] && continue
+    # Проверяем, входит ли ws_id в WORKSPACES_CSV
+    if [[ ",${WORKSPACES_CSV}," == *",${ws_id},"* ]] || [[ ",$(echo "$WORKSPACES_CSV" | tr -d ' ')," == *",${ws_id},"* ]]; then
+      # Не дублируем, если уже передано через --extra-repo
+      already=false
+      for existing in "${EXTRA_REPOS[@]:-}"; do
+        [[ "${existing%%:*}" == "$ws_id" ]] && already=true
+      done
+      if [[ "$already" == "false" ]]; then
+        EXTRA_REPOS+=("${ws_id}:${ws_path}:${ws_base}")
+      fi
+    fi
+  done < <(awk '
+    function flush() {
+      if (ws != "" && mode == "separate_repo" && path != "") {
+        print ws "|" path "|" base
+      }
+    }
+    /^workspaces:/ { in_ws=1; next }
+    in_ws && /^[a-zA-Z0-9_-]+:/ { flush(); in_ws=0; ws=""; mode=""; path=""; base="" }
+    in_ws && /^  [a-zA-Z0-9_-]+:[[:space:]]*$/ {
+      flush()
+      ws=$0; sub(/^[[:space:]]+/, "", ws); sub(/:.*/, "", ws)
+      mode=""; path=""; base=""
+      next
+    }
+    in_ws && ws != "" && /^    git_mode:/ {
+      mode=$0; sub(/^[^:]*:[[:space:]]*/, "", mode); sub(/#.*/, "", mode); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", mode)
+    }
+    in_ws && ws != "" && /^    path:/ {
+      path=$0; sub(/^[^:]*:[[:space:]]*/, "", path); sub(/#.*/, "", path); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", path)
+    }
+    in_ws && ws != "" && /^    base_branch:/ {
+      base=$0; sub(/^[^:]*:[[:space:]]*/, "", base); sub(/#.*/, "", base); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", base)
+    }
+    END { flush() }
+  ' "$PRAGMATA_CFG")
 fi
 
 # Преобразуем WORKTREES_ROOT в абсолютный путь
@@ -108,21 +184,34 @@ if [[ -f "${MAIN_WT_PATH}/.gitmodules" ]]; then
   git -C "$MAIN_WT_PATH" submodule update --init --recursive
 fi
 
-# Создание worktrees для дополнительных репозиториев (multi-repo)
+# Создание worktrees для дополнительных репозиториев (multi-repo: авто из pragmata.yaml + --extra-repo)
 WORKTREES_YAML="    root:\n      branch: \"${BRANCH}\"\n      path: \"${MAIN_WT_PATH}\""
 for entry in "${EXTRA_REPOS[@]:-}"; do
   [[ -z "$entry" ]] && continue
-  ws_id="${entry%%:*}"
-  ws_repo="${entry#*:}"
-  ws_repo_abs="$(cd "$ws_repo" && pwd)"
+  IFS=':' read -r ws_id ws_repo ws_base <<< "$entry"
+  ws_base="${ws_base:-$BASE_BRANCH}"
+  if [[ "$ws_repo" = /* ]]; then
+    ws_repo_abs="$(cd "$ws_repo" && pwd)"
+  else
+    ws_repo_abs="$(cd "${REPO_ROOT}/${ws_repo}" && pwd)"
+  fi
   ws_repo_name="$(basename "$ws_repo_abs")"
-  ws_wt_path="${WORKTREES_ABS}/${ws_repo_name}-${SLUG}"
+  if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
+    ws_wt_path="${WORKTREES_ABS}/${SLUG}-${ws_id}"
+  else
+    ws_wt_path="${WORKTREES_ABS}/${ws_repo_name}-${SLUG}"
+  fi
 
-  echo "==> Создаю worktree для multi-repo workspace '${ws_id}': ${ws_wt_path}"
+  if ! git -C "$ws_repo_abs" rev-parse --verify "$ws_base" >/dev/null 2>&1; then
+    echo "Ошибка [${ws_id}]: базовая ветка '${ws_base}' не найдена в ${ws_repo_abs}" >&2
+    exit 1
+  fi
+
+  echo "==> Создаю worktree для multi-repo workspace '${ws_id}': ${ws_wt_path} (ветка ${BRANCH} от ${ws_base})"
   if git -C "$ws_repo_abs" rev-parse --verify "$BRANCH" >/dev/null 2>&1; then
     git -C "$ws_repo_abs" worktree add "$ws_wt_path" "$BRANCH"
   else
-    git -C "$ws_repo_abs" worktree add -b "$BRANCH" "$ws_wt_path" "$BASE_BRANCH"
+    git -C "$ws_repo_abs" worktree add -b "$BRANCH" "$ws_wt_path" "$ws_base"
   fi
   WORKTREES_YAML="${WORKTREES_YAML}\n    ${ws_id}:\n      branch: \"${BRANCH}\"\n      path: \"${ws_wt_path}\""
 done

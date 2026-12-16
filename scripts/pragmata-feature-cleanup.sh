@@ -126,14 +126,62 @@ else
 fi
 cleanup_repo_worktree "$REPO_ROOT" "$MAIN_WT_PATH" "root"
 
+# Авто-чтение separate_repo воркспейсов из pragmata.yaml
+PRAGMATA_CFG="${REPO_ROOT}/pragmata.yaml"
+if [[ -f "$PRAGMATA_CFG" ]]; then
+  while IFS='|' read -r ws_id ws_path; do
+    [[ -z "$ws_id" || -z "$ws_path" ]] && continue
+    already=false
+    for existing in "${EXTRA_REPOS[@]:-}"; do
+      [[ "${existing%%:*}" == "$ws_id" ]] && already=true
+    done
+    if [[ "$already" == "false" ]]; then
+      EXTRA_REPOS+=("${ws_id}:${ws_path}")
+    fi
+  done < <(awk '
+    function flush() {
+      if (ws != "" && mode == "separate_repo" && path != "") {
+        print ws "|" path
+      }
+    }
+    /^workspaces:/ { in_ws=1; next }
+    in_ws && /^[a-zA-Z0-9_-]+:/ { flush(); in_ws=0; ws=""; mode=""; path="" }
+    in_ws && /^  [a-zA-Z0-9_-]+:[[:space:]]*$/ {
+      flush()
+      ws=$0; sub(/^[[:space:]]+/, "", ws); sub(/:.*/, "", ws)
+      mode=""; path=""
+      next
+    }
+    in_ws && ws != "" && /^    git_mode:/ {
+      mode=$0; sub(/^[^:]*:[[:space:]]*/, "", mode); sub(/#.*/, "", mode); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", mode)
+    }
+    in_ws && ws != "" && /^    path:/ {
+      path=$0; sub(/^[^:]*:[[:space:]]*/, "", path); sub(/#.*/, "", path); gsub(/^[[:space:]"]+|[[:space:]"]+$/, "", path)
+    }
+    END { flush() }
+  ' "$PRAGMATA_CFG")
+fi
+
 # Дополнительные репозитории (multi-repo)
 for entry in "${EXTRA_REPOS[@]:-}"; do
   [[ -z "$entry" ]] && continue
   ws_id="${entry%%:*}"
   ws_repo="${entry#*:}"
-  ws_repo_abs="$(cd "$ws_repo" && pwd)"
+  if [[ "$ws_repo" = /* ]]; then
+    ws_repo_abs="$(cd "$ws_repo" && pwd)"
+  else
+    ws_repo_abs="$(cd "${REPO_ROOT}/${ws_repo}" && pwd)"
+  fi
   ws_repo_name="$(basename "$ws_repo_abs")"
-  ws_wt_path="${WORKTREES_ABS}/${ws_repo_name}-${SLUG}"
+  if [[ "$WORKTREES_ABS" == "${REPO_ROOT}"/* ]]; then
+    ws_wt_path="${WORKTREES_ABS}/${SLUG}-${ws_id}"
+  else
+    ws_wt_path="${WORKTREES_ABS}/${ws_repo_name}-${SLUG}"
+  fi
+  # Если новый путь не найден, проверяем legacy-имя для обратной совместимости
+  if [[ ! -d "$ws_wt_path" ]] && [[ -d "${WORKTREES_ABS}/${ws_repo_name}-${SLUG}" ]]; then
+    ws_wt_path="${WORKTREES_ABS}/${ws_repo_name}-${SLUG}"
+  fi
   cleanup_repo_worktree "$ws_repo_abs" "$ws_wt_path" "$ws_id"
 done
 
